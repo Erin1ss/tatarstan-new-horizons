@@ -1,0 +1,13 @@
+{
+  "name": "tatarstan-new-horizons",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Интерактивный атлас двухдневного маршрута по Татарстану",
+  "scripts": {
+    "start": "node server.js",
+    "offline": "node scripts/build-offline.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
