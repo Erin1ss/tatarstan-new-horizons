@@ -8,6 +8,8 @@
   let selectedPlace = 'kremlin';
   let lastPlan = data.route.routeIds;
   let liveAI = false;
+  let routeMode = 'pedestrian';
+  let currentRouteIds = [];
   const hasRouteApi = () => {
     if (location.protocol === 'file:' || location.hostname.endsWith('github.io')) return false;
     if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return location.port === '4387';
@@ -55,6 +57,61 @@
     if (bolgar) bolgar.classList.toggle('is-muted', !set.has('bolgar'));
   }
 
+  function routingIds(ids, day) {
+    if (day === 1) return ['kremlin', 'sloboda', 'embankment'];
+    if (day === 2) return ['kremlin', 'sviyazhsk', 'monastery', 'kremlin'];
+    const points = [...new Set(ids.filter(id => places[id]))];
+    if (points.length < 2) {
+      const other = points[0] === 'kremlin' ? 'sloboda' : 'kremlin';
+      points.push(other);
+    }
+    const outside = points.some(id => ['sviyazhsk', 'monastery', 'bolgar', 'raifa'].includes(id));
+    if (outside && points[0] !== 'kremlin') points.unshift('kremlin');
+    if (outside && points.at(-1) !== 'kremlin') points.push('kremlin');
+    return points.slice(0, 8);
+  }
+
+  function updateRouteLink() {
+    const points = currentRouteIds.map(id => places[id]).filter(Boolean);
+    const routeText = points.map(place => `${place.lat},${place.lon}`).join('~');
+    const link = $('#open-yandex-route');
+    const url = new URL('https://yandex.ru/maps/');
+    url.searchParams.set('mode', 'routes');
+    url.searchParams.set('rtext', routeText);
+    url.searchParams.set('rtt', routeMode === 'masstransit' ? 'mt' : routeMode === 'pedestrian' ? 'pd' : 'auto');
+    link.href = url.toString();
+  }
+
+  function updateLiveRoute(ids, day) {
+    currentRouteIds = routingIds(ids, day);
+    updateRouteLink();
+    if (location.protocol === 'file:') {
+      $('#map-status').textContent = 'Офлайн доступна схема маршрута; Яндекс Карты откроются по ссылке при подключении к интернету.';
+      return;
+    }
+    const placesOnRoute = currentRouteIds.map(id => places[id]).filter(Boolean);
+    const center = placesOnRoute.reduce((sum, place) => [sum[0] + place.lat, sum[1] + place.lon], [0, 0]).map(value => value / placesOnRoute.length);
+    const zoom = placesOnRoute.some(place => ['Свияжск', 'Болгар', 'Зеленодольский район'].includes(place.city)) ? '7' : '12';
+    const widget = new URL('https://yandex.ru/map-widget/v1/');
+    widget.searchParams.set('ll', `${center[1].toFixed(6)},${center[0].toFixed(6)}`);
+    widget.searchParams.set('mode', 'routes');
+    widget.searchParams.set('rtext', placesOnRoute.map(place => `${place.lat},${place.lon}`).join('~'));
+    widget.searchParams.set('rtt', routeMode === 'masstransit' ? 'mt' : routeMode === 'pedestrian' ? 'pd' : 'auto');
+    widget.searchParams.set('via', placesOnRoute.length > 2 ? '1' : '0');
+    widget.searchParams.set('z', zoom);
+    widget.searchParams.set('utm_source', 'maps');
+    widget.searchParams.set('utm_medium', 'mapframe');
+    const frame = $('#yandex-map');
+    const src = widget.toString();
+    if (frame.getAttribute('src') !== src) {
+      frame.src = src;
+      $('#map-status').textContent = 'Прокладываем маршрут на Яндекс Картах…';
+    }
+    frame.hidden = false;
+    $('#map').classList.add('has-yandex');
+    $('#map-provider').textContent = 'ЯНДЕКС КАРТЫ · МАРШРУТ';
+  }
+
   function renderDay(day) {
     activeDay = Number(day) === 2 ? 2 : 1;
     const route = data.itinerary[activeDay];
@@ -99,6 +156,7 @@
     });
     const visibleIds = activeDay === 1 ? ['kremlin', 'sloboda', 'embankment'] : ['kremlin', 'sviyazhsk', 'monastery'];
     drawMap(visibleIds, activeDay);
+    updateLiveRoute(visibleIds, activeDay);
     $('#map-desc').textContent = activeDay === 1 ? 'Первый день: прогулка по центру Казани, Старо-Татарской слободе и берегу Казанки.' : 'Второй день: дорога из Казани к Свияжску, прогулка по острову и посещение монастырского ансамбля.';
   }
 
@@ -133,7 +191,7 @@
     return { stopIds: ids, explanation, mode: 'local' };
   }
 
-  function renderPlan(plan) {
+  function renderPlan(plan, updateMap = false) {
     const ids = [...new Set((plan.stopIds || []).filter(id => places[id]))].slice(0, 5);
     if (!ids.length) return false;
     lastPlan = ids;
@@ -180,7 +238,10 @@
       timeline.append(li);
       });
     });
-    drawMap(ids);
+    if (updateMap) {
+      drawMap(ids);
+      updateLiveRoute(ids);
+    }
     if (ids[0]) setPlace(ids[0]);
     return true;
   }
@@ -218,7 +279,7 @@
     const remote = await routeRequest(params);
     const plan = { ...(remote || pickLocalRoute(params)), days: params.days };
     if (!remote && liveAI) $('#planner-status').textContent = 'Groq временно недоступен · показан локальный подбор';
-    renderPlan(plan);
+    renderPlan(plan, true);
     button.disabled = false;
     button.querySelector('span').textContent = 'Собрать маршрут';
   });
@@ -236,6 +297,13 @@
   });
 
   $$('.day-switch__tab').forEach(tab => tab.addEventListener('click', () => renderDay(tab.dataset.day)));
+  $('#route-mode').addEventListener('change', event => {
+    routeMode = event.currentTarget.value;
+    updateLiveRoute(currentRouteIds);
+  });
+  $('#yandex-map').addEventListener('load', () => {
+    $('#map-status').textContent = 'Карта Яндекса загружена. Чтобы изменить остановки, откройте маршрут в Картах.';
+  });
   $$('.map-marker').forEach(marker => {
     const activate = () => setPlace(marker.dataset.place);
     marker.addEventListener('click', activate);

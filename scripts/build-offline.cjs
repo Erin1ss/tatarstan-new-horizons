@@ -9,6 +9,8 @@ if (!output.startsWith(`${root}${path.sep}`)) throw new Error('Offline output mu
 fs.mkdirSync(output, { recursive: true });
 fs.copyFileSync(path.join(root, 'index.html'), path.join(output, 'index.html'));
 fs.mkdirSync(path.join(output, 'assets'), { recursive: true });
+const obsoleteMapConfig = path.join(output, 'assets', 'map-config.js');
+if (fs.existsSync(obsoleteMapConfig)) fs.rmSync(obsoleteMapConfig);
 for (const file of fs.readdirSync(path.join(root, 'assets'))) {
   if (file === 'commons-candidates.json') continue;
   fs.copyFileSync(path.join(root, 'assets', file), path.join(output, 'assets', file));
@@ -29,5 +31,5 @@ if (fs.existsSync(docsSource)) {
   };
   copyDirectory(docsSource, path.join(output, 'docs'));
 }
-fs.writeFileSync(path.join(output, 'Откройте.txt'), 'Откройте index.html в браузере.\nМаршрут, фотографии, карта и локальный планировщик работают без интернета.\nGroq доступен только на основном сервере с настроенным ключом.\n', 'utf8');
+fs.writeFileSync(path.join(output, 'Откройте.txt'), 'Откройте index.html в браузере.\nФотографии, схема и локальный планировщик работают без интернета.\nЖивая карта и построение маршрута открываются при подключении к интернету.\nGroq доступен только на основном сервере с настроенным ключом.\n', 'utf8');
 console.log(`Offline site prepared at ${path.relative(root, output)}`);

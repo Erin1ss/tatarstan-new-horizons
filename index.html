@@ -63,9 +63,19 @@
           <ol class="stop-list" id="stop-list"></ol>
           <p class="itinerary__footnote">Время условное. Режим работы и стоимость посещения уточняйте перед поездкой.</p>
         </div>
-        <div class="map-panel" id="map" aria-label="Интерактивная схема маршрута">
-          <div class="map-panel__top"><span>Карта пути</span><span>СХЕМА · НЕ В МАСШТАБЕ</span></div>
-          <svg class="route-map" viewBox="0 0 900 520" role="img" aria-labelledby="map-title map-desc">
+        <div class="map-panel" id="map" aria-label="Интерактивная карта маршрута">
+          <div class="map-panel__top"><span>Карта пути</span><span id="map-provider">СХЕМА · НЕ В МАСШТАБЕ</span></div>
+          <div class="map-tools" aria-label="Настройки маршрута">
+            <label for="route-mode">Путь:</label>
+            <select id="route-mode" aria-label="Способ передвижения">
+              <option value="auto">На автомобиле</option>
+              <option value="masstransit">Общественный транспорт</option>
+              <option value="pedestrian" selected>Пешком</option>
+            </select>
+            <span class="map-tools__hint">Меняйте остановки в Яндекс Картах</span>
+          </div>
+          <div class="map-stage">
+            <svg class="route-map" id="schematic-map" viewBox="0 0 900 520" role="img" aria-labelledby="map-title map-desc">
             <title id="map-title">Схема маршрута по Татарстану</title>
             <desc id="map-desc">Маршрут соединяет Казань и остров-град Свияжск. Выберите точку, чтобы открыть сведения.</desc>
             <defs>
@@ -86,8 +96,11 @@
             <g class="map-marker" data-place="sloboda" tabindex="0" role="button" aria-label="Старо-Татарская слобода"><circle cx="562" cy="228" r="19"/><text x="562" y="233">2</text><text class="map-marker__label" x="590" y="225">Слобода</text></g>
             <g class="map-marker" data-place="sviyazhsk" tabindex="0" role="button" aria-label="Остров-град Свияжск"><circle cx="221" cy="277" r="19"/><text x="221" y="282">3</text><text class="map-marker__label" x="247" y="274">Свияжск</text></g>
             <g class="map-marker map-bolgar" data-place="bolgar" tabindex="0" role="button" aria-label="Болгар — отдельная поездка"><circle cx="665" cy="338" r="7"/><text class="map-marker__label" x="677" y="343">Болгар</text><text x="677" y="360">отдельная ветвь UNESCO</text></g>
-          </svg>
+            </svg>
+            <iframe class="yandex-map" id="yandex-map" title="Маршрут на Яндекс Картах" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
+          </div>
           <div class="map-panel__bottom"><span id="map-selected">Выберите точку на карте</span><span>Волга · Татарстан</span></div>
+          <div class="map-panel__actions"><p id="map-status" role="status" aria-live="polite">Загружаем маршрут на Яндекс Картах. Офлайн доступна схема.</p><a class="map-open-link" id="open-yandex-route" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть и изменить маршрут в Яндекс Картах <span aria-hidden="true">↗</span></a></div>
         </div>
         <aside class="place-detail" id="place-detail" aria-live="polite">
           <div class="place-detail__image-wrap"><img id="place-image" src="assets/kazan-kremlin.jpg" alt="Казанский кремль" loading="lazy"><span class="place-detail__number" id="place-number">01</span></div>
