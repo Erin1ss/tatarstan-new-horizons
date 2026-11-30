@@ -104,7 +104,7 @@
         </div>
         <aside class="place-detail" id="place-detail" aria-live="polite">
           <div class="place-detail__image-wrap"><img id="place-image" src="assets/kazan-kremlin.jpg" alt="Казанский кремль" loading="lazy"><span class="place-detail__number" id="place-number">01</span></div>
-          <div class="place-detail__text"><p class="place-detail__tag" id="place-tag">ЮНЕСКО · Казань</p><h3 id="place-title">Казанский кремль</h3><p id="place-description">Белокаменные стены, башни и минареты стоят рядом над Казанкой. Это исторический центр города, где читаются разные эпохи Татарстана.</p><a class="text-link" id="place-source" href="https://whc.unesco.org/en/list/980/" target="_blank" rel="noreferrer">Факты об объекте <span aria-hidden="true">↗</span></a></div>
+          <div class="place-detail__text"><p class="place-detail__tag" id="place-tag">ЮНЕСКО · Казань</p><h3 id="place-title">Казанский кремль</h3><p id="place-description">Белокаменные стены, башни и минареты стоят рядом над Казанкой. Это исторический центр города, где читаются разные эпохи Татарстана.</p><a class="text-link" id="place-source" href="https://whc.unesco.org/en/list/980/" target="_blank" rel="noopener noreferrer">Факты об объекте <span aria-hidden="true">↗</span></a></div>
         </aside>
       </div>
     </section>
@@ -122,14 +122,29 @@
         <form class="planner-form" id="planner-form">
           <fieldset class="form-group"><legend>Сколько дней?</legend><div class="segmented"><label><input type="radio" name="days" value="1"><span>1 день</span></label><label><input type="radio" name="days" value="2" checked><span>2 дня</span></label></div></fieldset>
           <fieldset class="form-group"><legend>Что ближе?</legend><div class="choice-list"><label><input type="checkbox" name="interest" value="history" checked><span>История</span></label><label><input type="checkbox" name="interest" value="culture"><span>Культура</span></label><label><input type="checkbox" name="interest" value="nature"><span>Природа</span></label><label><input type="checkbox" name="interest" value="unesco"><span>Объекты ЮНЕСКО</span></label></div></fieldset>
-          <fieldset class="form-group"><legend>Как передвигаетесь?</legend><div class="segmented"><label><input type="radio" name="transport" value="car" checked><span>Авто</span></label><label><input type="radio" name="transport" value="public"><span>Общественный транспорт</span></label></div></fieldset>
+          <fieldset class="form-group"><legend>Темп поездки</legend><div class="segmented segmented--compact"><label><input type="radio" name="pace" value="relaxed"><span>Спокойно</span></label><label><input type="radio" name="pace" value="balanced" checked><span>В меру</span></label><label><input type="radio" name="pace" value="full"><span>Насыщенно</span></label></div></fieldset>
+          <fieldset class="form-group"><legend>Как передвигаетесь?</legend><div class="segmented segmented--compact"><label><input type="radio" name="transport" value="car" checked><span>Авто</span></label><label><input type="radio" name="transport" value="public"><span>Общественный транспорт</span></label><label><input type="radio" name="transport" value="pedestrian"><span>Пешком</span></label></div></fieldset>
+          <fieldset class="form-group form-group--stops"><legend>Что точно включить?</legend><p class="form-hint">До 3 точек. За городом выберите одно направление.</p><div class="stop-picks">
+            <label><input type="checkbox" name="mustVisit" value="kremlin"><span>Кремль</span></label>
+            <label><input type="checkbox" name="mustVisit" value="sloboda"><span>Слобода</span></label>
+            <label><input type="checkbox" name="mustVisit" value="embankment"><span>Берег Казанки</span></label>
+            <label><input type="checkbox" name="mustVisit" value="sviyazhsk"><span>Свияжск</span></label>
+            <label><input type="checkbox" name="mustVisit" value="monastery"><span>Успенский монастырь</span></label>
+            <label><input type="checkbox" name="mustVisit" value="raifa"><span>Раифа</span></label>
+            <label><input type="checkbox" name="mustVisit" value="bolgar"><span>Болгар</span></label>
+          </div></fieldset>
           <label class="form-group form-group--text" for="extra">Что учесть? <span>по желанию</span><input id="extra" name="extra" type="text" maxlength="140" placeholder="Например, меньше ходить" autocomplete="off"></label>
           <button class="button button--dark planner-submit" type="submit"><span>Собрать маршрут</span><span aria-hidden="true">↗</span></button>
-          <p class="planner-status" id="planner-status" aria-live="polite">Работает без интернета · локальный подбор</p>
+          <p class="planner-status" id="planner-status" aria-live="polite">Подбор работает без интернета · карта онлайн</p>
         </form>
         <div class="plan-result" id="plan-result" aria-live="polite">
           <div class="plan-result__head"><div><p class="section-index">Вариант для знакомства</p><h3 id="plan-title">Казань · Свияжск</h3></div><button class="icon-button" id="copy-plan" type="button" aria-label="Скопировать маршрут" title="Скопировать маршрут"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M16 8V5H4v13h4"/></svg></button></div>
-          <div class="mini-route" aria-label="Условная линия маршрута"><span id="mini-from">Казань</span><i aria-hidden="true"></i><span id="mini-to">Свияжск</span><small id="plan-distance">≈ 65 км · дорога</small></div>
+          <div class="mini-route" aria-label="Начало и конец маршрута"><span id="mini-from">Кремль</span><i aria-hidden="true"></i><span id="mini-to">Свияжск</span><small id="plan-distance">≈ 65 км · дорога</small></div>
+          <section class="plan-map" aria-label="Карта построенного маршрута">
+            <div class="plan-map__head"><div><span class="plan-map__eyebrow">МАРШРУТ НА КАРТЕ</span><strong id="plan-map-summary">4 точки · 2 дня · в меру</strong></div><button type="button" id="plan-fit" class="plan-fit">Весь маршрут <span aria-hidden="true">⌖</span></button></div>
+            <div class="plan-map__stage"><iframe class="plan-yandex-map" id="plan-yandex-map" title="Построенный маршрут на Яндекс Картах" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe><div class="plan-map__fallback" id="plan-map-fallback"><span class="plan-map__fallback-mark" aria-hidden="true">↗</span><p>Карта маршрута откроется при подключении к интернету.</p></div></div>
+            <div class="plan-map__foot"><span id="plan-map-status" role="status" aria-live="polite">Маршрут будет показан на интерактивной карте.</span><a id="plan-open-yandex" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах ↗</a></div>
+          </section>
           <ol class="plan-timeline" id="plan-timeline"></ol>
           <div class="plan-explanation"><span class="plan-explanation__dot" aria-hidden="true"></span><p id="plan-explanation">Сочетает кремлёвский центр с островным монастырём: за два дня видно, как менялись город и речные рубежи.</p></div>
           <div class="plan-footer"><span class="mode-stamp" id="mode-stamp">ЛОКАЛЬНЫЙ ПОДБОР</span><span>Переезды и расписания требуют проверки</span></div>
@@ -145,7 +160,7 @@
         <div class="method-line"><span>03</span><p>Расстояния и расписания ориентировочные. Перед поездкой сверяйте их с музеями и перевозчиком.</p></div>
         <a class="button button--outline" href="#sources">Источники и метод</a>
       </div>
-      <figure class="branch-note"><img src="assets/bolgar.jpg" alt="Белая мечеть в Болгаре" loading="lazy"><figcaption><span>Другой маршрут · ЮНЕСКО</span><strong>Болгар</strong><p>Второй объект Всемирного наследия Татарстана. Его лучше планировать отдельной поездкой из-за расстояния от Казани.</p><a href="https://whc.unesco.org/en/list/981/" target="_blank" rel="noreferrer">О комплексе ЮНЕСКО ↗</a></figcaption></figure>
+      <figure class="branch-note"><img src="assets/bolgar.jpg" alt="Белая мечеть в Болгаре" loading="lazy"><figcaption><span>Другой маршрут · ЮНЕСКО</span><strong>Болгар</strong><p>Второй объект Всемирного наследия Татарстана. Его лучше планировать отдельной поездкой из-за расстояния от Казани.</p><a href="https://whc.unesco.org/en/list/981/" target="_blank" rel="noopener noreferrer">О комплексе ЮНЕСКО ↗</a></figcaption></figure>
     </section>
 
     <footer class="site-footer" id="sources">

@@ -7,9 +7,15 @@
   let activeDay = 1;
   let selectedPlace = 'kremlin';
   let lastPlan = data.route.routeIds;
+  let lastPlanDays = 2;
+  let lastPace = 'balanced';
   let liveAI = false;
   let routeMode = 'pedestrian';
   let currentRouteIds = [];
+  const outsideIds = new Set(['sviyazhsk', 'monastery', 'bolgar', 'raifa']);
+  const outsideRegion = { sviyazhsk: 'island', monastery: 'island', bolgar: 'bolgar', raifa: 'raifa' };
+  const placeOrder = ['kremlin', 'sloboda', 'embankment', 'sviyazhsk', 'monastery', 'raifa', 'bolgar'];
+  const paceLabels = { relaxed: 'спокойно', balanced: 'в меру', full: 'насыщенно' };
   const hasRouteApi = () => {
     if (location.protocol === 'file:' || location.hostname.endsWith('github.io')) return false;
     if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return location.port === '4387';
@@ -57,52 +63,53 @@
     if (bolgar) bolgar.classList.toggle('is-muted', !set.has('bolgar'));
   }
 
-  function routingIds(ids, day) {
-    if (day === 1) return ['kremlin', 'sloboda', 'embankment'];
-    if (day === 2) return ['kremlin', 'sviyazhsk', 'monastery', 'kremlin'];
+  function routingIds(ids) {
     const points = [...new Set(ids.filter(id => places[id]))];
-    if (points.length < 2) {
-      const other = points[0] === 'kremlin' ? 'sloboda' : 'kremlin';
-      points.push(other);
+    if (!points.length) return ['kremlin', 'sloboda'];
+    if (points.length === 1 && !outsideIds.has(points[0])) {
+      points.push(points[0] === 'kremlin' ? 'sloboda' : 'kremlin');
     }
-    const outside = points.some(id => ['sviyazhsk', 'monastery', 'bolgar', 'raifa'].includes(id));
+    const outside = points.some(id => outsideIds.has(id));
     if (outside && points[0] !== 'kremlin') points.unshift('kremlin');
     if (outside && points.at(-1) !== 'kremlin') points.push('kremlin');
     return points.slice(0, 8);
   }
 
+  function yandexRouteUrl(ids, mode = routeMode, widget = false, forceFit = false) {
+    const routePoints = routingIds(ids).map(id => places[id]).filter(Boolean);
+    const routeText = routePoints.map(place => `${place.lat},${place.lon}`).join('~');
+    const page = new URL(widget ? 'https://yandex.ru/map-widget/v1/' : 'https://yandex.ru/maps/');
+    page.searchParams.set('mode', 'routes');
+    page.searchParams.set('rtext', routeText);
+    page.searchParams.set('rtt', mode === 'masstransit' || mode === 'public' ? 'mt' : mode === 'pedestrian' ? 'pd' : 'auto');
+    if (widget) {
+      const center = routePoints.reduce((sum, place) => [sum[0] + place.lat, sum[1] + place.lon], [0, 0]).map(value => value / routePoints.length);
+      const span = Math.max(...routePoints.map(place => Math.abs(place.lat - center[0])), ...routePoints.map(place => Math.abs(place.lon - center[1])));
+      const zoom = routePoints.some(place => outsideIds.has(place.id)) ? 7 : span >= .03 ? 11 : 12;
+      page.searchParams.set('ll', `${center[1].toFixed(6)},${center[0].toFixed(6)}`);
+      page.searchParams.set('via', routePoints.length > 2 ? '1' : '0');
+      page.searchParams.set('z', String(zoom));
+      page.searchParams.set('utm_source', 'maps');
+      page.searchParams.set('utm_medium', 'mapframe');
+      if (forceFit) page.searchParams.set('utm_campaign', `fit-${Date.now()}`);
+    }
+    return page.toString();
+  }
+
   function updateRouteLink() {
-    const points = currentRouteIds.map(id => places[id]).filter(Boolean);
-    const routeText = points.map(place => `${place.lat},${place.lon}`).join('~');
     const link = $('#open-yandex-route');
-    const url = new URL('https://yandex.ru/maps/');
-    url.searchParams.set('mode', 'routes');
-    url.searchParams.set('rtext', routeText);
-    url.searchParams.set('rtt', routeMode === 'masstransit' ? 'mt' : routeMode === 'pedestrian' ? 'pd' : 'auto');
-    link.href = url.toString();
+    link.href = yandexRouteUrl(currentRouteIds);
   }
 
   function updateLiveRoute(ids, day) {
-    currentRouteIds = routingIds(ids, day);
+    currentRouteIds = routingIds(ids);
     updateRouteLink();
     if (location.protocol === 'file:') {
       $('#map-status').textContent = 'Офлайн доступна схема маршрута; Яндекс Карты откроются по ссылке при подключении к интернету.';
       return;
     }
-    const placesOnRoute = currentRouteIds.map(id => places[id]).filter(Boolean);
-    const center = placesOnRoute.reduce((sum, place) => [sum[0] + place.lat, sum[1] + place.lon], [0, 0]).map(value => value / placesOnRoute.length);
-    const zoom = placesOnRoute.some(place => ['Свияжск', 'Болгар', 'Зеленодольский район'].includes(place.city)) ? '7' : '12';
-    const widget = new URL('https://yandex.ru/map-widget/v1/');
-    widget.searchParams.set('ll', `${center[1].toFixed(6)},${center[0].toFixed(6)}`);
-    widget.searchParams.set('mode', 'routes');
-    widget.searchParams.set('rtext', placesOnRoute.map(place => `${place.lat},${place.lon}`).join('~'));
-    widget.searchParams.set('rtt', routeMode === 'masstransit' ? 'mt' : routeMode === 'pedestrian' ? 'pd' : 'auto');
-    widget.searchParams.set('via', placesOnRoute.length > 2 ? '1' : '0');
-    widget.searchParams.set('z', zoom);
-    widget.searchParams.set('utm_source', 'maps');
-    widget.searchParams.set('utm_medium', 'mapframe');
     const frame = $('#yandex-map');
-    const src = widget.toString();
+    const src = yandexRouteUrl(currentRouteIds, routeMode, true);
     if (frame.getAttribute('src') !== src) {
       frame.src = src;
       $('#map-status').textContent = 'Прокладываем маршрут на Яндекс Картах…';
@@ -110,6 +117,32 @@
     frame.hidden = false;
     $('#map').classList.add('has-yandex');
     $('#map-provider').textContent = 'ЯНДЕКС КАРТЫ · МАРШРУТ';
+  }
+
+  function updatePlanMap(ids, forceFit = false) {
+    const frame = $('#plan-yandex-map');
+    const fallback = $('#plan-map-fallback');
+    const url = yandexRouteUrl(ids, routeMode, false);
+    $('#plan-open-yandex').href = url;
+    const summary = `${ids.length} ${ids.length === 1 ? 'точка' : ids.length < 5 ? 'точки' : 'точек'} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'} · ${paceLabels[lastPace]}`;
+    $('#plan-map-summary').textContent = summary;
+    if (location.protocol === 'file:') {
+      frame.hidden = true;
+      fallback.hidden = false;
+      $('#plan-map-status').textContent = 'Интерактивная карта доступна на опубликованной странице.';
+      return;
+    }
+    fallback.hidden = true;
+    frame.hidden = false;
+    const src = yandexRouteUrl(ids, routeMode, true, forceFit);
+    if (forceFit) {
+      $('#plan-map-status').textContent = 'Умещаем все остановки в поле карты…';
+      frame.src = 'about:blank';
+      window.setTimeout(() => { frame.src = src; }, 30);
+    } else if (frame.getAttribute('src') !== src) {
+      frame.src = src;
+      $('#plan-map-status').textContent = 'Строим маршрут на Яндекс Картах…';
+    }
   }
 
   function renderDay(day) {
@@ -162,82 +195,119 @@
 
   function pickLocalRoute(params) {
     const interests = params.interests.length ? params.interests : ['history', 'culture'];
-    let ids;
-    if (Number(params.days) === 1) {
-      const focus = interests.includes('nature') ? ['embankment', 'raifa'] : ['kremlin', 'sloboda'];
-      ids = focus.filter(id => places[id]);
-      if (interests.includes('unesco')) ids = ['kremlin'];
-    } else if (interests.includes('unesco')) {
-      ids = ['kremlin', 'sviyazhsk', 'monastery'];
-      if (interests.includes('culture')) ids.splice(1, 0, 'sloboda');
-    } else if (interests.includes('nature')) {
-      ids = ['kremlin', 'embankment', 'raifa'];
-      if (interests.includes('culture')) ids.splice(1, 0, 'sloboda');
-    } else {
-      ids = ['kremlin', 'sloboda', 'sviyazhsk'];
+    const days = Number(params.days) === 1 ? 1 : 2;
+    const pace = paceLabels[params.pace] ? params.pace : 'balanced';
+    const capacity = days === 1 ? (pace === 'relaxed' ? 2 : 3) : pace === 'relaxed' ? 3 : pace === 'full' ? 5 : 4;
+    const mandatory = [...new Set((params.mustVisit || []).filter(id => places[id]))];
+    const mandatoryRegions = [...new Set(mandatory.map(id => outsideRegion[id]).filter(Boolean))];
+    const remoteRegion = mandatoryRegions[0] || (days === 2
+      ? interests.includes('unesco') ? 'island' : interests.includes('nature') ? 'raifa' : interests.includes('history') ? 'island' : ''
+      : '');
+    const cityCandidates = [];
+    if (interests.includes('history')) cityCandidates.push('kremlin', 'sloboda');
+    if (interests.includes('culture')) cityCandidates.push('sloboda', 'kremlin');
+    if (interests.includes('nature')) cityCandidates.push('embankment');
+    if (interests.includes('unesco')) cityCandidates.push('kremlin');
+    if (!cityCandidates.length) cityCandidates.push('kremlin', 'sloboda', 'embankment');
+    const remoteCandidates = remoteRegion === 'island' ? ['sviyazhsk', 'monastery']
+      : remoteRegion === 'bolgar' ? ['bolgar']
+        : remoteRegion === 'raifa' ? ['raifa'] : [];
+    const wantsCityWithRemote = days === 2 || pace === 'full';
+    const suggestions = remoteRegion
+      ? [...(wantsCityWithRemote ? cityCandidates : []), ...remoteCandidates]
+      : cityCandidates;
+    let ids = [...new Set([...mandatory, ...suggestions])].slice(0, Math.max(capacity, mandatory.length));
+    ids.sort((a, b) => placeOrder.indexOf(a) - placeOrder.indexOf(b));
+    if (!ids.length) ids = ['kremlin', 'sloboda'];
+    if (ids.length === 1 && !outsideIds.has(ids[0]) && capacity > 1) {
+      const second = cityCandidates.find(id => id !== ids[0]);
+      if (second) ids.push(second);
     }
-    ids = [...new Set(ids)].slice(0, 5);
     const hasIsland = ids.some(id => ['sviyazhsk', 'monastery'].includes(id));
-    const hasKazan = ids.some(id => ['kremlin', 'sloboda', 'embankment'].includes(id));
     const farthest = ids.includes('bolgar') ? 'Болгар' : ids.includes('raifa') ? 'Раифа' : hasIsland ? 'Свияжск' : '';
-    $('#mini-from').textContent = hasKazan || farthest ? 'Казань' : places[ids[0]]?.city || 'Маршрут';
-    $('#mini-to').textContent = farthest || places[ids[ids.length - 1]]?.city || 'Точки пути';
-    const title = hasIsland && hasKazan ? 'Казань · Свияжск' : ids.map(id => places[id].city).filter((city, i, all) => all.indexOf(city) === i).join(' · ');
-    const explanation = hasIsland
-      ? 'Подбор соединяет речную географию с двумя разными историческими пространствами. Порядок и время лучше уточнить перед поездкой.'
-      : interests.includes('nature')
-        ? 'Маршрут оставляет больше времени для берега и природных ландшафтов рядом с городом.'
-        : 'Собраны близкие городские объекты: меньше переездов, больше времени на прогулку.';
-    return { stopIds: ids, explanation, mode: 'local' };
+    const explanation = mandatory.length
+      ? `Обязательные точки сохранены; остальные добавлены по интересам и выбранному темпу${farthest ? ` с выездом в ${farthest}` : ''}.`
+      : hasIsland
+        ? 'Казань и островной Свияжск распределены по дням, чтобы оставить время на прогулку и дорогу.'
+        : farthest
+          ? `Подбор объединяет городские места с поездкой в ${farthest}; время в пути уточните перед поездкой.`
+          : interests.includes('nature')
+            ? 'Маршрут оставляет больше времени для берега и природных ландшафтов рядом с городом.'
+            : 'Собраны близкие городские объекты: меньше переездов, больше времени на прогулку.';
+    return { stopIds: ids, explanation, mode: 'local', days, pace, transport: params.transport };
   }
 
   function renderPlan(plan, updateMap = false) {
     const ids = [...new Set((plan.stopIds || []).filter(id => places[id]))].slice(0, 5);
     if (!ids.length) return false;
     lastPlan = ids;
+    lastPlanDays = Number(plan.days) === 1 ? 1 : 2;
+    lastPace = paceLabels[plan.pace] ? plan.pace : 'balanced';
     $('#plan-title').textContent = ids.map(id => places[id].city).filter((city, i, all) => all.indexOf(city) === i).join(' · ');
     $('#plan-explanation').textContent = safeText(plan.explanation, 'Объекты выбраны из проверенной локальной базы.');
     const groqMode = plan.mode === 'groq';
     $('#mode-stamp').textContent = groqMode ? 'GROQ · ИИ-ПОДБОР' : 'ЛОКАЛЬНЫЙ ПОДБОР';
-    $('#planner-status').textContent = groqMode ? 'Groq предложил порядок из локальной базы объектов.' : 'Локальный подбор · без интернета';
+    $('#planner-status').textContent = groqMode
+      ? 'Groq предложил порядок из локальной базы объектов.'
+      : location.protocol === 'file:' ? 'Локальный подбор · схема офлайн, Яндекс Карты онлайн' : 'Локальный подбор · интерактивная карта онлайн';
+    const transport = ['car', 'public', 'pedestrian'].includes(plan.transport) ? plan.transport : 'car';
+    routeMode = transport === 'public' ? 'masstransit' : transport;
+    const transportInput = $(`input[name="transport"][value="${transport}"]`);
+    if (transportInput) transportInput.checked = true;
+    const mainMode = $('#route-mode');
+    if (mainMode) mainMode.value = routeMode;
     const island = ids.some(id => ['sviyazhsk', 'monastery'].includes(id));
     const bolgar = ids.includes('bolgar');
-    $('#plan-distance').textContent = island ? '≈ 65 км · дорога в одну сторону' : bolgar ? 'Отдельная поездка · проверьте дорогу' : ids.includes('raifa') ? 'Дорога за город · проверьте маршрут' : 'Переезды зависят от выбранных мест';
+    const farthest = bolgar ? 'Болгар' : ids.includes('raifa') ? 'Раифа' : island ? 'Свияжск' : '';
+    $('#mini-from').textContent = farthest ? 'Казань' : places[ids[0]]?.shortName || 'Маршрут';
+    $('#mini-to').textContent = farthest || places[ids.at(-1)]?.shortName || 'Точки пути';
+    $('#plan-distance').textContent = island ? '≈ 65 км от Казани · в одну сторону' : bolgar ? 'Отдельное направление · проверьте дорогу' : farthest ? 'Выезд за город · проверьте маршрут' : 'Переезды зависят от выбранных мест';
     const timeline = $('#plan-timeline');
     timeline.replaceChildren();
-    const outsideIds = new Set(['sviyazhsk', 'monastery', 'bolgar', 'raifa']);
-    const dayGroups = Number(plan.days) === 2 && ids.some(id => outsideIds.has(id))
-      ? [
-          { label: 'День 1 · Казань', ids: ids.filter(id => !outsideIds.has(id)) },
-          { label: 'День 2 · за городом', ids: ids.filter(id => outsideIds.has(id)) }
-        ].filter(group => group.ids.length)
-      : [{ label: Number(plan.days) === 2 ? 'План на два дня' : 'День 1', ids }];
+    const cityIds = ids.filter(id => !outsideIds.has(id));
+    const remoteIds = ids.filter(id => outsideIds.has(id));
+    let dayGroups;
+    if (lastPlanDays === 2 && remoteIds.length) {
+      dayGroups = [
+        { label: 'День 1 · Казань', ids: cityIds },
+        { label: `День 2 · ${places[remoteIds[0]].city}`, ids: remoteIds }
+      ].filter(group => group.ids.length);
+      if (!cityIds.length) dayGroups[0].label = `День 1 · ${places[remoteIds[0]].city}`;
+    } else if (lastPlanDays === 2 && cityIds.length > 1) {
+      const midpoint = Math.ceil(cityIds.length / 2);
+      dayGroups = [
+        { label: 'День 1 · Казань', ids: cityIds.slice(0, midpoint) },
+        { label: 'День 2 · Казань', ids: cityIds.slice(midpoint) }
+      ].filter(group => group.ids.length);
+    } else {
+      dayGroups = [{ label: lastPlanDays === 2 ? 'План на два дня' : 'День 1 · маршрут', ids }];
+    }
     dayGroups.forEach((group, dayIndex) => {
       const heading = document.createElement('li');
       heading.className = 'plan-day-heading';
       heading.textContent = group.label;
       timeline.append(heading);
-      const dayTimes = dayIndex === 0 ? ['09:30', '12:40', '16:00'] : ['10:15', '12:00', '14:30'];
+      const dayTimes = [['09:30', '12:40', '16:00'], ['10:15', '12:00', '14:30']][Math.min(dayIndex, 1)];
       group.ids.forEach((id, index) => {
-      const stop = { id, time: dayTimes[index] || '16:00' };
-      const place = places[stop.id];
-      const li = document.createElement('li');
-      li.className = 'plan-stop';
-      const time = document.createElement('time');
-      time.textContent = stop.time;
-      const marker = document.createElement('span');
-      marker.className = 'plan-stop__marker';
-      marker.setAttribute('aria-hidden', 'true');
-      const text = document.createElement('div');
-      const title = document.createElement('strong');
-      title.textContent = place.name;
-      const note = document.createElement('span');
-      note.textContent = index === 0 ? 'Начало маршрута' : place.category;
-      text.append(title, note);
-      li.append(time, marker, text);
-      timeline.append(li);
+        const place = places[id];
+        const li = document.createElement('li');
+        li.className = 'plan-stop';
+        const time = document.createElement('time');
+        time.textContent = dayTimes[index] || '16:00';
+        const marker = document.createElement('span');
+        marker.className = 'plan-stop__marker';
+        marker.setAttribute('aria-hidden', 'true');
+        const text = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = place.name;
+        const note = document.createElement('span');
+        note.textContent = index === 0 ? 'Первая точка дня' : place.category;
+        text.append(title, note);
+        li.append(time, marker, text);
+        timeline.append(li);
       });
     });
+    updatePlanMap(ids);
     if (updateMap) {
       drawMap(ids);
       updateLiveRoute(ids);
@@ -251,17 +321,40 @@
     try {
       const response = await fetch('/api/route', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ days: params.days, interests: params.interests, transport: params.transport, notes: params.notes }),
+        body: JSON.stringify({ days: params.days, interests: params.interests, mustVisit: params.mustVisit, pace: params.pace, transport: params.transport, notes: params.notes }),
         signal: AbortSignal.timeout(18000)
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result = await response.json();
-      if (!Array.isArray(result.stopIds) || result.stopIds.length > 5 || result.stopIds.some(id => !places[id])) throw new Error('Invalid route');
+      if (!Array.isArray(result.stopIds) || result.stopIds.length > 5 || result.stopIds.some(id => !places[id]) || params.mustVisit.some(id => !result.stopIds.includes(id))) throw new Error('Invalid route');
       return result;
     } catch (error) {
       return null;
     }
   }
+
+  function selectedRequiredStops() {
+    return $$('input[name="mustVisit"]:checked').map(input => input.value);
+  }
+
+  function validateRequiredStops(ids = selectedRequiredStops()) {
+    const directions = [...new Set(ids.map(id => outsideRegion[id]).filter(Boolean))];
+    if (directions.length > 1) {
+      $('#planner-status').textContent = 'Для одного маршрута выберите одно направление за городом: Свияжск, Раифа или Болгар.';
+      return false;
+    }
+    return true;
+  }
+
+  $$('input[name="mustVisit"]').forEach(input => input.addEventListener('change', event => {
+    const selected = selectedRequiredStops();
+    if (selected.length > 3) {
+      event.currentTarget.checked = false;
+      $('#planner-status').textContent = 'Можно закрепить не больше трёх обязательных точек.';
+      return;
+    }
+    validateRequiredStops(selected);
+  }));
 
   $('#planner-form').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -269,23 +362,27 @@
     const params = {
       days: Number(form.get('days')) === 1 ? 1 : 2,
       interests: form.getAll('interest').filter(value => ['history', 'culture', 'nature', 'unesco'].includes(value)),
-      transport: form.get('transport') === 'public' ? 'public' : 'car',
+      mustVisit: form.getAll('mustVisit').filter(value => Object.hasOwn(places, value)),
+      pace: ['relaxed', 'balanced', 'full'].includes(form.get('pace')) ? form.get('pace') : 'balanced',
+      transport: ['public', 'pedestrian'].includes(form.get('transport')) ? form.get('transport') : 'car',
       notes: String(form.get('extra') || '').trim().slice(0, 140)
     };
+    if (!validateRequiredStops(params.mustVisit)) return;
     const button = $('.planner-submit');
     button.disabled = true;
     button.querySelector('span').textContent = 'Подбираем…';
     $('#planner-status').textContent = 'Сверяем предпочтения с объектами из базы.';
     const remote = await routeRequest(params);
-    const plan = { ...(remote || pickLocalRoute(params)), days: params.days };
+    const plan = { ...(remote || pickLocalRoute(params)), days: params.days, pace: params.pace, transport: params.transport };
     if (!remote && liveAI) $('#planner-status').textContent = 'Groq временно недоступен · показан локальный подбор';
     renderPlan(plan, true);
+    if (window.matchMedia('(max-width: 860px)').matches) window.setTimeout(() => scrollToId('plan-result'), 50);
     button.disabled = false;
     button.querySelector('span').textContent = 'Собрать маршрут';
   });
 
   $('#copy-plan').addEventListener('click', async () => {
-    const text = `Маршрут: ${$('#plan-title').textContent}\n${lastPlan.map((id, i) => `${i + 1}. ${places[id].name}`).join('\n')}\n\n${$('#plan-explanation').textContent}`;
+    const text = `Маршрут: ${$('#plan-title').textContent}\n${lastPlan.map((id, i) => `${i + 1}. ${places[id].name}`).join('\n')}\nТемп: ${paceLabels[lastPace]} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'}\n\n${$('#plan-explanation').textContent}`;
     try {
       await navigator.clipboard.writeText(text);
       $('#planner-status').textContent = 'Маршрут скопирован';
@@ -300,6 +397,12 @@
   $('#route-mode').addEventListener('change', event => {
     routeMode = event.currentTarget.value;
     updateLiveRoute(currentRouteIds);
+  });
+  $('#plan-fit').addEventListener('click', () => updatePlanMap(lastPlan, true));
+  $('#plan-yandex-map').addEventListener('load', () => {
+    if ($('#plan-yandex-map').getAttribute('src')?.startsWith('https://yandex.ru/map-widget/')) {
+      $('#plan-map-status').textContent = 'Карта готова · масштабируйте и перемещайте её';
+    }
   });
   $('#yandex-map').addEventListener('load', () => {
     $('#map-status').textContent = 'Карта Яндекса загружена. Чтобы изменить остановки, откройте маршрут в Картах.';
@@ -354,7 +457,7 @@
   });
 
   renderDay(1);
-  renderPlan({ ...pickLocalRoute({ days: 2, interests: ['history', 'culture', 'unesco'], transport: 'car', notes: '' }), days: 2 });
+  renderPlan({ ...pickLocalRoute({ days: 2, interests: ['history', 'culture', 'unesco'], transport: 'car', pace: 'balanced', mustVisit: [], notes: '' }), days: 2 });
   if (hasRouteApi()) {
     fetch('/api/status').then(response => response.ok ? response.json() : null).then(status => {
       liveAI = Boolean(status?.groqReady);
