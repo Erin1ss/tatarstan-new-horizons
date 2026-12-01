@@ -1,0 +1,52 @@
+:root { --paper:#f8f6ef; --paper-deep:#edece2; --ink:#18392e; --ink-soft:#485e54; --red:#98452f; --measure:1320px }
+body::before { display:none }
+.masthead { position:sticky; top:0; height:68px; background:#faf8f1; backdrop-filter:none; padding-inline:clamp(20px,4vw,86px) }
+.primary-nav a { font-size:15px }
+.presentation-button { border-radius:24px; padding-inline:17px }
+.hero { display:grid; isolation:isolate; align-items:center; grid-template-columns:1fr; min-height:490px; height:clamp(490px,68vh,750px); padding:40px max(5vw,calc((100vw - 1320px)/2)); background:#18392e; color:#fff9e9; border:0 }
+.atlas-cover-photo,.hero::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:64% 58%; z-index:-2 }
+.hero::after { content:""; z-index:-1; background:linear-gradient(90deg,rgba(8,31,25,.92),rgba(8,31,25,.72) 29%,rgba(8,31,25,.13) 72%),linear-gradient(0deg,#142c264a,transparent 30%) }
+.atlas-cover-copy { max-width:690px }
+.atlas-edition { display:flex; align-items:center; gap:13px; font-size:12px; font-weight:650; letter-spacing:.14em; text-transform:uppercase; margin:0 0 24px }
+.atlas-edition::before { content:""; width:38px; height:2px; background:#df916f }
+.hero h1 { font-size:clamp(70px,7vw,118px); line-height:.97; margin:0 0 18px; letter-spacing:-.05em }
+.hero h1 em { font-weight:400; color:#f1ddba }
+.atlas-dek { font-size:clamp(17px,1.35vw,22px); max-width:390px; line-height:1.45; margin:0 0 30px }
+.atlas-actions { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center }
+.atlas-actions a { display:inline-flex; align-items:center; gap:12px; min-height:48px; font-weight:600; text-underline-offset:5px }
+.atlas-actions .button { border:0; border-radius:5px; background:#fbf5e5; color:#17392c; padding-inline:22px }
+.atlas-caption { position:absolute; right:4vw; bottom:20px; font-size:12px; color:white; background:#193629cc; padding:5px 10px; border-radius:3px }
+.interlude { min-height:300px; height:42vh; max-height:430px }
+.interlude__copy { left:max(5vw,calc((100vw - 1320px)/2)) }
+.interlude h2 { font-size:clamp(38px,4.7vw,72px) }
+.notes-section { padding-block:clamp(60px,6vw,90px) }
+.branch-note img { aspect-ratio:1.7 }
+.branch-note p,.method-line p,.footer-sources p { font-size:14px }
+.footer-sources a,.back-top,.branch-note a { font-size:13px }
+.site-footer { background:#17392f; color:#fff6e8 }
+.site-footer :is(a,small,button,p) { color:inherit }
+.back-top { border-color:#a3b3a5 }
+@media(max-width:760px){
+.masthead { height:auto; flex-wrap:wrap; gap:0; padding:7px 16px 0 }
+.primary-nav { order:3; width:100%; max-width:none; justify-content:space-between; gap:6px }
+.primary-nav a,.primary-nav a:nth-child(n) { display:inline-flex; align-items:center; font-size:12px; min-height:40px }
+html {scroll-padding-top:96px}
+.hero { min-height:465px; height:auto; padding:45px 22px 65px }
+.hero::after {background:linear-gradient(90deg,#112e24e0,#112e2460),linear-gradient(0deg,#112e2480,transparent)}
+.hero h1 {font-size:clamp(53px,12vw,78px)}
+.atlas-edition {font-size:10px}.atlas-caption {bottom:10px}.atlas-actions{gap:4px 18px}
+.interlude__copy {width:86%}
+}
+.presentation { width:100%; max-width:none; height:100dvh; max-height:none; margin:0; border:0; padding:0 }
+.method-line {grid-template-columns:1fr; gap:5px}
+.method-line strong {font:600 16px var(--sans)}
+.presentation::before {opacity:1; background:linear-gradient(90deg,rgba(13,36,28,.98),rgba(13,36,28,.9) 50%,rgba(13,36,28,.45)),var(--scene-photo) center / cover}
+.presentation[data-scene="0"] {--scene-photo:url("sviyazhsk.jpg")}
+.presentation[data-scene="1"] {--scene-photo:url("kazan-kremlin.jpg")}
+.presentation[data-scene="2"] {--scene-photo:url("volga.jpg")}
+.presentation[data-scene="3"] {--scene-photo:url("tatar-settlement.jpg")}
+.presentation[data-scene="4"] {--scene-photo:url("sviyazhsk-church.jpg")}
+.presentation__progress {position:relative}
+@media(min-width:1081px){.notes-section{grid-template-columns:.86fr 1.1fr .85fr}.site-footer{grid-template-columns:.8fr 1.5fr auto}.footer-brand p{font-size:20px}}
+.primary-nav a[aria-current="location"]::after {transform:scaleX(1)}
+[data-loading-map]::after {content:"Загружаем карту…"; position:absolute; z-index:6; inset:0; display:grid; place-items:center; background:#e9ede4; color:#304c3f; font:500 16px var(--sans); pointer-events:none}

@@ -8,7 +8,10 @@
   <title>Мы открываем Татарстан — новые горизонты</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=2">
-  <link rel="stylesheet" href="assets/site.css?v=5">
+  <link rel="stylesheet" href="assets/site.css?v=6">
+  <link rel="stylesheet" href="assets/atlas.css?v=1">
+  <link rel="stylesheet" href="assets/route-design.css?v=1">
+  <link rel="stylesheet" href="assets/planner-design.css?v=1">
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
@@ -20,79 +23,71 @@
     <nav class="primary-nav" aria-label="Основная навигация">
       <a href="#route">Маршрут</a>
       <a href="#map">Карта</a>
-      <a href="#planner">Планировщик ИИ</a>
-      <a href="#notes">О маршруте</a>
+      <a href="#planner">Планировщик</a>
+      <a href="#notes">Перед поездкой</a>
     </nav>
     <button class="presentation-button" id="presentation-open" type="button" aria-label="Открыть режим презентации">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v12H3zM8 20h8M12 16.5V20M6 8h12M6 11h7"/></svg>
-      <span>Показ</span>
+      <span>Презентация</span>
     </button>
   </header>
 
   <main id="main">
-    <section class="hero scene" id="top" aria-labelledby="hero-title">
-      <div class="hero__image-wrap">
-        <img class="hero__image" src="assets/sviyazhsk-church.jpg" alt="Церковь Константина и Елены в Свияжске" fetchpriority="high">
-        <span class="image-caption">Свияжск · церковь Константина и Елены</span>
+    <section class="hero scene" id="top" data-overlap-owner="cover" aria-labelledby="hero-title">
+      <img class="atlas-cover-photo" src="assets/sviyazhsk.jpg" alt="Панорама Свияжска с монастырём и берегом реки" fetchpriority="high">
+      <div class="atlas-cover-copy">
+        <p class="atlas-edition">Путевой атлас Татарстана</p>
+        <h1 id="hero-title">Две стороны<br><em>одной Волги</em></h1>
+        <p class="atlas-dek">Два дня от Казанского кремля до острова-града Свияжска.</p>
+        <div class="atlas-actions"><a class="button" href="#route">Открыть маршрут <span aria-hidden="true">↓</span></a><a href="#planner">Собрать свой маршрут <span aria-hidden="true">↗</span></a></div>
       </div>
-      <div class="hero__copy">
-        <p class="hero__edition">Путевой атлас · Татарстан</p>
-        <h1 id="hero-title">Две стороны<br>одной Волги</h1>
-        <p class="hero__dek">Казань и Свияжск за два дня: города, где история встречается на берегу.</p>
-        <a class="button button--dark" href="#route">Смотреть маршрут <span aria-hidden="true">↘</span></a>
-        <div class="hero__route-note" aria-label="Маршрут по дням">
-          <span>01&nbsp; Казань</span><span class="hero__route-line" aria-hidden="true"></span><span>02&nbsp; Свияжск</span>
-        </div>
-        <span class="hero__folio" aria-hidden="true">01 / 04</span>
-      </div>
-      <div class="hero__edge-note" aria-hidden="true">55°47′ с. ш. &nbsp; 48°39′ в. д.</div>
+      <span class="atlas-caption">Вид на остров-град Свияжск</span>
     </section>
 
     <section class="route-section scene" id="route" aria-labelledby="route-title">
       <div class="section-heading">
-        <p class="section-index">Путешествие · 02 дня</p>
-        <h2 id="route-title">Путь по Волге</h2>
-        <p class="section-intro">От кремлёвской панорамы к острову на слиянии рек.</p>
+        <h2 id="route-title">Маршрут по дням</h2>
+        <p class="section-intro">Выберите день и нажмите на остановку, чтобы увидеть её на карте.</p>
       </div>
       <div class="day-switch" role="tablist" aria-label="Выбрать день маршрута">
-        <button class="day-switch__tab is-active" id="day-tab-1" type="button" role="tab" aria-selected="true" aria-controls="itinerary" data-day="1">День 1 <span>Казань</span></button>
-        <button class="day-switch__tab" id="day-tab-2" type="button" role="tab" aria-selected="false" aria-controls="itinerary" data-day="2">День 2 <span>Свияжск</span></button>
+        <button class="day-switch__tab is-active" id="day-tab-1" type="button" role="tab" aria-selected="true" aria-controls="itinerary" data-day="1"><span class="day-switch__day">День 1</span><strong>Казань</strong></button>
+        <button class="day-switch__tab" id="day-tab-2" type="button" role="tab" aria-selected="false" aria-controls="itinerary" tabindex="-1" data-day="2"><span class="day-switch__day">День 2</span><strong>Свияжск</strong></button>
       </div>
-      <div class="route-layout" id="itinerary">
-        <div class="itinerary" aria-live="polite">
-          <div class="itinerary__topline"><span id="day-label">День 1 · Казань</span><span id="day-duration">пешком · 4,2 км</span></div>
+      <div class="route-layout" id="itinerary" role="tabpanel" aria-labelledby="day-tab-1">
+        <div class="itinerary">
+          <div class="itinerary__topline"><h3 id="day-label">Остановки в Казани</h3><span id="day-duration">Пешком · около 7,6 км</span></div>
           <ol class="stop-list" id="stop-list"></ol>
-          <p class="itinerary__footnote">Время условное. Режим работы и стоимость посещения уточняйте перед поездкой.</p>
+          <p class="itinerary__footnote">Время в плане ориентировочное.</p>
+          <a class="itinerary__map-link" href="#map">К карте маршрута <span aria-hidden="true">↓</span></a>
         </div>
-        <div class="map-panel" id="map" aria-label="Интерактивная карта маршрута">
-          <div class="map-panel__top"><span>Карта пути</span><span id="map-provider">ЗАГРУЖАЕМ КАРТУ</span></div>
+        <div class="map-panel" id="map" role="region" tabindex="-1" aria-label="Интерактивная карта маршрута">
+          <div class="map-panel__top"><h3>На карте</h3><button type="button" id="route-fit" disabled>Весь маршрут <span aria-hidden="true">⤢</span></button></div>
           <div class="map-tools" aria-label="Настройки карты и маршрута">
-            <label for="route-mode">Путь</label>
-            <select id="route-mode" aria-label="Способ передвижения">
+            <label class="map-tools__mode" for="route-mode"><span>Как добраться</span>
+            <select id="route-mode">
               <option value="car">На автомобиле</option>
               <option value="foot" selected>Пешком</option>
               <option value="transit">Общественный транспорт</option>
-            </select>
-            <label for="map-quality">Режим</label>
-            <select id="map-quality" aria-label="Качество карты">
-              <option value="auto">Авто</option>
-              <option value="ultra">Cinematic Ultra</option>
-              <option value="balanced">Cinematic Balanced</option>
-              <option value="compatibility">Совместимость</option>
-            </select>
-            <button type="button" class="map-layer-toggle" id="map-layer-toggle" aria-pressed="true">Спутник</button>
+            </select></label>
+            <div class="map-tools__display"><button type="button" class="map-layer-toggle" id="map-layer-toggle" aria-pressed="true">Спутник</button>
+            <details class="map-settings"><summary>Настройки</summary><label for="map-quality">Качество 3D<select id="map-quality">
+              <option value="auto">Автоматически</option>
+              <option value="ultra">Максимальное</option>
+              <option value="balanced">Сбалансированное</option>
+              <option value="compatibility">Без 3D</option>
+            </select></label></details></div>
           </div>
           <p class="visually-hidden" id="map-desc">Интерактивная карта реальных улиц и спутниковых снимков Татарстана. Выберите остановку, чтобы показать сведения об объекте.</p>
-          <div class="map-stage" id="map-stage">
+          <div class="map-stage" id="map-stage" data-loading-map>
             <div class="map-canvas" id="main-map" aria-label="Кинематографическая карта маршрута по Татарстану" aria-describedby="map-desc"></div>
             <div class="map-unavailable" id="main-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Проверьте подключение к интернету и повторите построение. Маршрут и остановки останутся в плане.</span></div>
           </div>
-          <div class="map-panel__bottom"><span id="map-selected">Казанский кремль</span><span id="map-route-stats">Маршрут загружается</span></div>
+          <div class="map-panel__bottom"><a href="#place-detail" title="Перейти к описанию места"><span id="map-selected">Казанский кремль</span> <span aria-hidden="true">↓</span></a><span id="map-route-stats">Маршрут загружается</span></div>
           <div class="map-panel__actions"><p id="map-status" role="status" aria-live="polite">Загружаем настоящую карту и геометрию маршрута.</p><a class="map-open-link" id="open-map-directions" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Открыть маршрут <span aria-hidden="true">↗</span></a></div>
           <div class="map-credits"><span>Карта: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a></span><span>Снимки: <a href="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer">Powered by Esri · Vantor · Earthstar Geographics · GIS User Community</a></span><span>Рельеф: © <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">Mapterhorn</a></span></div>
         </div>
-        <aside class="place-detail" id="place-detail" aria-live="polite">
-          <div class="place-detail__image-wrap"><img id="place-image" src="assets/kazan-kremlin.jpg" alt="Казанский кремль" loading="lazy"><span class="place-detail__number" id="place-number">01</span></div>
+        <aside class="place-detail" id="place-detail" tabindex="-1" aria-labelledby="place-title">
+          <div class="place-detail__image-wrap"><img id="place-image" src="assets/kazan-kremlin.jpg" alt="Казанский кремль" loading="lazy"></div>
           <div class="place-detail__text"><p class="place-detail__tag" id="place-tag">ЮНЕСКО · Казань</p><h3 id="place-title">Казанский кремль</h3><p id="place-description">Белокаменные стены, башни и минареты стоят рядом над Казанкой. Это исторический центр города, где читаются разные эпохи Татарстана.</p><a class="text-link" id="place-source" href="https://whc.unesco.org/en/list/980/" target="_blank" rel="noopener noreferrer">Факты об объекте <span aria-hidden="true">↗</span></a></div>
         </aside>
       </div>
@@ -101,19 +96,24 @@
     <section class="interlude scene" aria-labelledby="interlude-title">
       <img src="assets/volga.jpg" alt="Тихая вода Волги и берег Татарстана" loading="lazy">
       <div class="interlude__veil" aria-hidden="true"></div>
-      <div class="interlude__copy"><p class="section-index">Две культуры · один берег</p><h2 id="interlude-title">Река меняет<br>масштаб времени</h2><p>В Казани истории соседствуют внутри города. В Свияжске их видно по самому положению острова — на стыке рек и путей.</p></div>
+      <div class="interlude__copy"><p class="section-index">По Волге</p><h2 id="interlude-title">От Казанки<br>до Свияги</h2><p>В Казани истории соседствуют внутри города. В Свияжске их видно по самому положению острова — на стыке рек и путей.</p></div>
       <span class="interlude__credit">Волга · Татарстан</span>
     </section>
 
     <section class="planner-section scene" id="planner" aria-labelledby="planner-title">
-      <div class="section-heading section-heading--planner"><p class="section-index">Эксперимент · локальная база + Groq</p><h2 id="planner-title">Соберите свой путь</h2><p class="section-intro">Выберите, что вам интересно. Объекты уже проверены по источникам.</p></div>
+      <div class="section-heading section-heading--planner">
+        <h2 id="planner-title">Соберите свой маршрут</h2>
+        <p class="section-intro">От прогулки по Казани до поездки в Свияжск. Выберите интересы и посмотрите, как пройдёт ваш день.</p>
+      </div>
       <div class="planner-layout">
         <form class="planner-form" id="planner-form">
           <fieldset class="form-group"><legend>Сколько дней?</legend><div class="segmented"><label><input type="radio" name="days" value="1"><span>1 день</span></label><label><input type="radio" name="days" value="2" checked><span>2 дня</span></label></div></fieldset>
-          <fieldset class="form-group"><legend>Что ближе?</legend><div class="choice-list"><label><input type="checkbox" name="interest" value="history" checked><span>История</span></label><label><input type="checkbox" name="interest" value="culture"><span>Культура</span></label><label><input type="checkbox" name="interest" value="nature"><span>Природа</span></label><label><input type="checkbox" name="interest" value="unesco"><span>Объекты ЮНЕСКО</span></label></div></fieldset>
+          <fieldset class="form-group"><legend>Интересы</legend><div class="choice-list"><label><input type="checkbox" name="interest" value="history" checked><span>История</span></label><label><input type="checkbox" name="interest" value="culture"><span>Культура</span></label><label><input type="checkbox" name="interest" value="nature"><span>Природа</span></label><label><input type="checkbox" name="interest" value="unesco"><span>Объекты ЮНЕСКО</span></label></div></fieldset>
           <fieldset class="form-group"><legend>Темп поездки</legend><div class="segmented segmented--compact"><label><input type="radio" name="pace" value="relaxed"><span>Спокойно</span></label><label><input type="radio" name="pace" value="balanced" checked><span>В меру</span></label><label><input type="radio" name="pace" value="full"><span>Насыщенно</span></label></div></fieldset>
           <fieldset class="form-group"><legend>Как передвигаетесь?</legend><div class="segmented segmented--compact"><label><input type="radio" name="transport" value="car" checked><span>Авто</span></label><label><input type="radio" name="transport" value="public"><span>Общественный транспорт</span></label><label><input type="radio" name="transport" value="pedestrian"><span>Пешком</span></label></div></fieldset>
-          <fieldset class="form-group form-group--stops"><legend>Что точно включить?</legend><p class="form-hint">До 3 точек. За городом выберите одно направление.</p><div class="stop-picks">
+          <details class="planner-options">
+          <summary>Добавить места и пожелания</summary>
+          <fieldset class="form-group form-group--stops"><legend>Обязательные остановки</legend><p class="form-hint">До трёх мест. За городом выберите одно направление.</p><div class="stop-picks">
             <label><input type="checkbox" name="mustVisit" value="kremlin"><span>Кремль</span></label>
             <label><input type="checkbox" name="mustVisit" value="sloboda"><span>Слобода</span></label>
             <label><input type="checkbox" name="mustVisit" value="embankment"><span>Берег Казанки</span></label>
@@ -123,15 +123,19 @@
             <label><input type="checkbox" name="mustVisit" value="bolgar"><span>Болгар</span></label>
           </div></fieldset>
           <label class="form-group form-group--text" for="extra">Что учесть? <span>по желанию</span><input id="extra" name="extra" type="text" maxlength="140" placeholder="Например, меньше ходить" autocomplete="off"></label>
+          </details>
           <button class="button button--dark planner-submit" type="submit"><span>Собрать маршрут</span><span aria-hidden="true">↗</span></button>
           <p class="planner-status" id="planner-status" aria-live="polite">Подбор работает без интернета · карта онлайн</p>
         </form>
         <div class="plan-result" id="plan-result" aria-live="polite">
-          <div class="plan-result__head"><div><p class="section-index">Вариант для знакомства</p><h3 id="plan-title">Казань · Свияжск</h3></div><button class="icon-button" id="copy-plan" type="button" aria-label="Скопировать маршрут" title="Скопировать маршрут"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M16 8V5H4v13h4"/></svg></button></div>
-          <div class="mini-route" aria-label="Начало и конец маршрута"><span id="mini-from">Кремль</span><i aria-hidden="true"></i><span id="mini-to">Свияжск</span><small id="plan-distance">≈ 65 км · дорога</small></div>
+          <div class="plan-result__head"><div><h3 id="plan-title">Казань · Свияжск</h3><span id="plan-map-summary">4 точки · 2 дня · в меру</span></div><button class="icon-button" id="copy-plan" type="button" aria-label="Скопировать маршрут" title="Скопировать маршрут"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M16 8V5H4v13h4"/></svg></button></div>
+          <span id="plan-copy-status" role="status" aria-live="polite"></span>
           <section class="plan-map" aria-label="Карта построенного маршрута">
-            <div class="plan-map__head"><div><span class="plan-map__eyebrow">МАРШРУТ НА КАРТЕ</span><strong id="plan-map-summary">4 точки · 2 дня · в меру</strong></div><button type="button" id="plan-fit" class="plan-fit">Весь маршрут <span aria-hidden="true">⌖</span></button></div>
-            <div class="plan-map__stage" id="plan-map-stage"><div class="map-canvas" id="plan-map" aria-label="Карта собранного маршрута" aria-describedby="plan-map-status"></div><div class="map-unavailable" id="plan-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Список остановок доступен ниже.</span></div></div>
+            <div class="plan-map__stage" id="plan-map-stage" data-loading-map><div class="map-canvas" id="plan-map" aria-label="Карта собранного маршрута" aria-describedby="plan-map-status"></div><div class="map-unavailable" id="plan-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Список остановок доступен ниже.</span></div></div>
+            <div class="plan-overview">
+              <div class="mini-route" aria-label="Начало и конец маршрута"><span id="mini-from">Кремль</span><i aria-hidden="true"></i><span id="mini-to">Свияжск</span><small id="plan-distance">≈ 65 км · дорога</small></div>
+              <button type="button" id="plan-fit" class="plan-fit">Весь маршрут <span aria-hidden="true">⌖</span></button>
+            </div>
             <div class="plan-map__foot"><span id="plan-map-status" role="status" aria-live="polite">Подготавливаем маршрут.</span><a id="plan-open-directions" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Открыть маршрут ↗</a></div>
           </section>
           <ol class="plan-timeline" id="plan-timeline"></ol>
@@ -142,14 +146,14 @@
     </section>
 
     <section class="notes-section scene" id="notes" aria-labelledby="notes-title">
-      <div class="notes-heading"><p class="section-index">Как собран маршрут</p><h2 id="notes-title">География<br>живого берега</h2></div>
-      <div class="notes-content"><p class="notes-lead">Это не список достопримечательностей, а разрез по Волге: от многослойного города к монастырскому острову у слияния рек.</p>
-        <div class="method-line"><span>01</span><p>Объекты выбраны из локального перечня и связаны одной темой — путями, встречами и границами.</p></div>
-        <div class="method-line"><span>02</span><p>Алгоритм предлагает последовательность из известных объектов. Groq может менять подбор, но не добавляет места и факты.</p></div>
-        <div class="method-line"><span>03</span><p>Расстояния и расписания ориентировочные. Перед поездкой сверяйте их с музеями и перевозчиком.</p></div>
-        <a class="button button--outline" href="#sources">Источники и метод</a>
+      <div class="notes-heading"><p class="section-index">О путеводителе</p><h2 id="notes-title">Перед<br>поездкой</h2></div>
+      <div class="notes-content"><p class="notes-lead">Сверьте часы работы, дорогу и время на остановки.</p>
+        <div class="method-line"><strong>Посещение</strong><p>В карточке места есть ссылка на источник. Уточните у музея часы работы и стоимость билета.</p></div>
+        <div class="method-line"><strong>Дорога</strong><p>Карта показывает расстояние по дорогам. Время в пути зависит от транспорта и остановок.</p></div>
+        <div class="method-line"><strong>Расписание</strong><p>Время в плане ориентировочное. Для поездки за город проверьте у перевозчика и обратный рейс.</p></div>
+        <a class="button button--outline" href="SOURCES.md">Открыть источники</a>
       </div>
-      <figure class="branch-note"><img src="assets/bolgar.jpg" alt="Белая мечеть в Болгаре" loading="lazy"><figcaption><span>Другой маршрут · ЮНЕСКО</span><strong>Болгар</strong><p>Второй объект Всемирного наследия Татарстана. Его лучше планировать отдельной поездкой из-за расстояния от Казани.</p><a href="https://whc.unesco.org/en/list/981/" target="_blank" rel="noopener noreferrer">О комплексе ЮНЕСКО ↗</a></figcaption></figure>
+      <figure class="branch-note"><img src="assets/bolgar.jpg" alt="Белая мечеть в Болгаре" loading="lazy"><figcaption><span>Другой маршрут · ЮНЕСКО</span><strong>Болгар</strong><p>Для поездки в Болгар выделите отдельный день. На территории исторического комплекса сохранились памятники средневекового города.</p><a href="https://whc.unesco.org/en/list/981/" target="_blank" rel="noopener noreferrer">О комплексе ЮНЕСКО ↗</a></figcaption></figure>
     </section>
 
     <footer class="site-footer" id="sources">
@@ -159,17 +163,17 @@
     </footer>
   </main>
 
-  <div class="presentation" id="presentation" hidden aria-modal="true" role="dialog" aria-labelledby="presentation-title">
+  <dialog class="presentation" id="presentation" hidden aria-modal="true" role="dialog" aria-labelledby="presentation-title">
     <div class="presentation__progress"><span id="presentation-progress"></span></div>
     <button class="presentation__close" id="presentation-close" type="button" aria-label="Закрыть презентацию">×</button>
     <button class="presentation__prev" id="presentation-prev" type="button" aria-label="Предыдущий экран">←</button>
     <div class="presentation__content"><p class="section-index" id="presentation-kicker">Сцена 1</p><h2 id="presentation-title"></h2><p id="presentation-copy"></p><a class="presentation__link" id="presentation-link" href="#route">Перейти к маршруту ↘</a></div>
     <button class="presentation__next" id="presentation-next" type="button" aria-label="Следующий экран">→</button>
     <span class="presentation__hint">← → листать · Esc закрыть</span>
-  </div>
+  </dialog>
 
   <script src="assets/data.js?v=4"></script>
   <script src="assets/route-fallbacks.js?v=4"></script>
-  <script type="module" src="assets/app.js?v=13"></script>
+  <script type="module" src="assets/app.js?v=15"></script>
 </body>
 </html>

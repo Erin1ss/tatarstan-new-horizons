@@ -477,20 +477,22 @@ class RouteMap {
     overlay.setAttribute('aria-label', 'Управление просмотром маршрута');
     overlay.innerHTML = `
       <div class="map-cinema-ui__head">
-        <div class="map-cinema-ui__place"><span class="map-cinema-ui__eyebrow">ПУТЕШЕСТВИЕ ПО ТАТАРСТАНУ</span><strong data-map-stop>Маршрут</strong></div>
+        <div class="map-cinema-ui__place"><strong data-map-stop>Маршрут</strong></div>
         <button class="map-cinema-ui__fullscreen" type="button" data-action="fullscreen" aria-label="Развернуть карту" title="Посмотреть в полноэкранном режиме">⛶</button>
       </div>
       <div class="map-cinema-ui__progress" role="progressbar" aria-label="Прогресс путешествия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
       <div class="map-cinema-ui__controls">
         <button class="map-cinema-ui__play" type="button" data-action="play">▶ <span>Смотреть маршрут</span></button>
         <button class="map-cinema-ui__pause" type="button" data-action="pause" aria-label="Пауза" title="Пауза" hidden>Ⅱ</button>
-        <button class="map-cinema-ui__replay" type="button" data-action="replay" aria-label="Повторить путешествие" title="Повторить" hidden>↻</button>
+        <button class="map-cinema-ui__replay" type="button" data-action="replay" hidden>↻ Повторить</button>
         <button class="map-cinema-ui__skip" type="button" data-action="skip" hidden>Пропустить →</button>
         <label class="map-cinema-ui__speed"><span>Скорость</span><select data-action="speed" aria-label="Скорость путешествия"><option value="1">1×</option><option value="1.5">1,5×</option></select></label>
-        <button class="map-cinema-ui__full" type="button" data-action="full">Полный экран ↗</button>
+        <button class="map-cinema-ui__full" type="button" data-action="full" aria-label="Смотреть маршрут на полном экране">Кинопоказ ↗</button>
       </div>`;
     this.container.append(overlay);
     this.overlay = overlay;
+    this.playbackControls = overlay.querySelector('.map-cinema-ui__controls');
+    this.playbackControls.hidden = true;
     this.currentStopElement = overlay.querySelector('[data-map-stop]');
     this.progressElement = overlay.querySelector('.map-cinema-ui__progress');
     this.progressBar = this.progressElement.querySelector('span');
@@ -534,6 +536,7 @@ class RouteMap {
   bindMapEvents() {
     this.map.on('load', () => {
       clearTimeout(this.fallbackTimeout);
+      this.container.parentElement.removeAttribute('data-loading-map');
       this.loaded = true;
       this.addLayers();
       this.bindLayerEvents();
@@ -674,6 +677,8 @@ class RouteMap {
     source.setData(this.routeFeature ? { type: 'FeatureCollection', features: [this.routeFeature] } : emptyFeatureCollection());
     this.setStops(stops);
     const visible = Boolean(this.routeFeature);
+    this.playbackControls.hidden = !visible;
+    this.setPlaybackState('idle');
     for (const layer of ['route-underlay', 'route-progress']) this.map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
     this.updateRouteProgress(visible ? 1 : 0, { force: true });
     if (!visible) this.map.getSource('route-head').setData(emptyFeatureCollection());
@@ -706,6 +711,7 @@ class RouteMap {
   }
 
   showFallback(message) {
+    this.container.parentElement.removeAttribute('data-loading-map');
     this.failed = true;
     if (this.fallback) {
       this.fallback.hidden = false;
@@ -723,7 +729,7 @@ class RouteMap {
 
   fit({ duration = 1_000 } = {}) {
     if (!this.loaded) return;
-    const coordinates = this.controller?.coordinates || [];
+    const coordinates = this.routeFeature ? this.controller.coordinates : this.activeStops.map(stop => stop.coordinates);
     if (coordinates.length < 2) return;
     const long = this.controller.metrics.length > 30_000;
     this.map.fitBounds(boundsFor(coordinates), {
@@ -784,7 +790,8 @@ class RouteMap {
   }
 
   setPlaybackState(state) {
-    this.playButton.hidden = state === 'playing' || state === 'paused';
+    this.overlay.dataset.state = state;
+    this.playButton.hidden = state !== 'idle';
     this.pauseButton.hidden = state !== 'playing' && state !== 'paused';
     this.replayButton.hidden = state !== 'finished';
     this.skipButton.hidden = state !== 'playing' && state !== 'paused';
