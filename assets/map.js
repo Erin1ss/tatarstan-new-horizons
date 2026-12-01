@@ -398,6 +398,8 @@ class RouteMap {
     this.skipButton = null;
     this.layerButton = null;
     this.fullscreenButton = null;
+    this.transitNotice = null;
+    this.transitLink = null;
     this.progressBar = null;
     this.fallbackTimeout = 0;
     this.controller = null;
@@ -408,6 +410,33 @@ class RouteMap {
       this.map = new maplibregl.Map({
         container: this.container,
         style: STYLE_URL,
+        locale: {
+          'AttributionControl.ToggleAttribution': 'Показать источники карты',
+          'AttributionControl.MapFeedback': 'Обратная связь по карте',
+          'FullscreenControl.Enter': 'Развернуть карту',
+          'FullscreenControl.Exit': 'Выйти из полноэкранного режима',
+          'GeolocateControl.FindMyLocation': 'Показать моё местоположение',
+          'GeolocateControl.LocationNotAvailable': 'Местоположение недоступно',
+          'LogoControl.Title': 'Логотип MapLibre',
+          'Map.Title': 'Карта',
+          'Marker.Title': 'Метка на карте',
+          'NavigationControl.ResetBearing': 'Вернуть ориентацию карты на север',
+          'NavigationControl.ZoomIn': 'Увеличить масштаб',
+          'NavigationControl.ZoomOut': 'Уменьшить масштаб',
+          'Popup.Close': 'Закрыть всплывающее окно',
+          'ScaleControl.Feet': 'фут',
+          'ScaleControl.Meters': 'м',
+          'ScaleControl.Kilometers': 'км',
+          'ScaleControl.Miles': 'мили',
+          'ScaleControl.NauticalMiles': 'морские мили',
+          'GlobeControl.Enable': 'Включить глобус',
+          'GlobeControl.Disable': 'Выключить глобус',
+          'TerrainControl.Enable': 'Включить рельеф',
+          'TerrainControl.Disable': 'Выключить рельеф',
+          'CooperativeGesturesHandler.WindowsHelpText': 'Удерживайте Ctrl и прокручивайте колесо, чтобы изменить масштаб',
+          'CooperativeGesturesHandler.MacHelpText': 'Удерживайте ⌘ и прокручивайте колесо, чтобы изменить масштаб',
+          'CooperativeGesturesHandler.MobileHelpText': 'Перемещайте карту двумя пальцами'
+        },
         transformStyle: (_previous, next) => ({
           ...next,
           layers: next.layers.map((layer) => {
@@ -484,6 +513,10 @@ class RouteMap {
         <div class="map-cinema-ui__place"><strong data-map-stop>Маршрут</strong></div>
         <button class="map-cinema-ui__fullscreen" type="button" data-action="fullscreen" aria-label="Развернуть карту" title="Посмотреть в полноэкранном режиме">⛶</button>
       </div>
+      <div class="map-cinema-ui__transit" data-transit-note hidden>
+        <p>Пунктир соединяет остановки схематично. Точные линии и пересадки — в Яндекс Картах.</p>
+        <a data-transit-link href="https://yandex.ru/maps/" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах ↗</a>
+      </div>
       <div class="map-cinema-ui__progress" role="progressbar" aria-label="Прогресс путешествия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
       <div class="map-cinema-ui__controls">
         <button class="map-cinema-ui__play" type="button" data-action="play">▶ <span>Смотреть маршрут</span></button>
@@ -498,6 +531,8 @@ class RouteMap {
     this.playbackControls = overlay.querySelector('.map-cinema-ui__controls');
     this.playbackControls.hidden = true;
     this.currentStopElement = overlay.querySelector('[data-map-stop]');
+    this.transitNotice = overlay.querySelector('[data-transit-note]');
+    this.transitLink = overlay.querySelector('[data-transit-link]');
     this.progressElement = overlay.querySelector('.map-cinema-ui__progress');
     this.progressBar = this.progressElement.querySelector('span');
     this.playButton = overlay.querySelector('[data-action="play"]');
@@ -530,6 +565,11 @@ class RouteMap {
       if (!this.fullscreenTarget?.matches(':fullscreen')) this.fullscreenTarget?.classList.remove('is-fullscreen');
       this.updateFullscreenControl();
       window.setTimeout(() => this.map?.resize(), 80);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || document.fullscreenElement || !this.fullscreenTarget?.classList.contains('is-fullscreen')) return;
+      event.preventDefault();
+      this.toggleFullscreen();
     });
   }
 
@@ -605,11 +645,14 @@ class RouteMap {
       attribution: '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a>'
     });
     this.map.addSource('route-geometry', { type: 'geojson', data: EMPTY, lineMetrics: true, tolerance: .15 });
+    this.map.addSource('route-schematic', { type: 'geojson', data: EMPTY, tolerance: .15 });
     this.map.addSource('route-stops', { type: 'geojson', data: EMPTY, tolerance: .2 });
     this.map.addSource('route-head', { type: 'geojson', data: EMPTY });
 
     this.map.addLayer({ id: 'route-underlay', type: 'line', source: 'route-geometry', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f6efdf', 'line-width': 8, 'line-opacity': .9, 'line-blur': .15 } }, beforeLabels);
     this.map.addLayer({ id: 'route-progress', type: 'line', source: 'route-geometry', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 4.2, 'line-opacity': .98, 'line-gradient': ['step', ['line-progress'], '#a94431', 0, 'rgba(169,68,49,0)'] } }, beforeLabels);
+    this.map.addLayer({ id: 'route-schematic-underlay', type: 'line', source: 'route-schematic', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f6efdf', 'line-width': 7, 'line-opacity': .92 } }, beforeLabels);
+    this.map.addLayer({ id: 'route-schematic-line', type: 'line', source: 'route-schematic', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#a94431', 'line-width': 3.5, 'line-opacity': .96, 'line-dasharray': [2, 1.5] } }, beforeLabels);
 
     const fonts = style.layers.find((layer) => layer.type === 'symbol' && layer.layout?.['text-font'])?.layout['text-font'] || ['Open Sans Bold'];
     this.map.addLayer({
@@ -659,7 +702,7 @@ class RouteMap {
     }
   }
 
-  async setRoute(route, stops = [], { fit = true, animate = false } = {}) {
+  async setRoute(route, stops = [], { fit = true, animate = false, schematic = false, directionsUrl = '' } = {}) {
     const ready = await this.ready;
     if (!ready || this.failed) return false;
     this.controller.cancel();
@@ -674,7 +717,23 @@ class RouteMap {
     source.setData(this.routeFeature ? { type: 'FeatureCollection', features: [this.routeFeature] } : emptyFeatureCollection());
     this.setStops(stops);
     const visible = Boolean(this.routeFeature);
+    const schematicCoordinates = schematic ? stops
+      .map((stop) => stop.coordinates)
+      .filter((coordinates) => Array.isArray(coordinates) && coordinates.length === 2 && coordinates.every(Number.isFinite)) : [];
+    const showSchematic = schematicCoordinates.length > 1;
+    this.map.getSource('route-schematic').setData(showSchematic ? {
+      type: 'Feature',
+      properties: { schematic: true },
+      geometry: { type: 'LineString', coordinates: schematicCoordinates }
+    } : EMPTY);
+    this.map.setLayoutProperty('route-schematic-underlay', 'visibility', showSchematic ? 'visible' : 'none');
+    this.map.setLayoutProperty('route-schematic-line', 'visibility', showSchematic ? 'visible' : 'none');
+    if (this.transitNotice) this.transitNotice.hidden = !showSchematic;
+    if (this.transitLink && directionsUrl) this.transitLink.href = directionsUrl;
+    const selectedStop = stops.find((stop) => stop.selected);
+    if (selectedStop && this.currentStopElement) this.currentStopElement.textContent = selectedStop.name;
     this.playbackControls.hidden = !visible;
+    if (this.progressElement) this.progressElement.hidden = !visible;
     this.setPlaybackState('idle');
     for (const layer of ['route-underlay', 'route-progress']) this.map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
     this.updateRouteProgress(visible ? 1 : 0, { force: true });
@@ -870,10 +929,12 @@ class RouteMap {
     try {
       if (document.fullscreenElement === target) {
         await document.exitFullscreen();
+      } else if (target.classList.contains('is-fullscreen')) {
+        target.classList.remove('is-fullscreen');
       } else if (target.requestFullscreen) {
         await target.requestFullscreen();
       } else {
-        target.classList.toggle('is-fullscreen');
+        target.classList.add('is-fullscreen');
       }
     } catch {
       target.classList.toggle('is-fullscreen');

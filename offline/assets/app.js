@@ -212,10 +212,10 @@
     if (!primaryMap) return;
     const stops = stopsForMap(currentRouteIds);
     if (routeMode === 'transit') {
-      await primaryMap.setRoute(null, stops, { fit });
+      await primaryMap.setRoute(null, stops, { fit, schematic: true, directionsUrl: transitDirectionsUrl(currentRouteIds) });
       if (revision !== mainRouteRevision) return;
       $('#map-route-stats').textContent = 'Общественный транспорт';
-      $('#map-status').textContent = 'Расписание и пересадки смотрите в Яндекс Картах.';
+      $('#map-status').textContent = 'Пунктир соединяет остановки схематично. Точные линии и пересадки смотрите в Яндекс Картах.';
       return;
     }
     $('#map-status').textContent = 'Строим маршрут…';
@@ -249,9 +249,10 @@
     if (!planMap) return;
     const stops = stopsForMap(mapIds, selectedPlanPlace);
     if (planRouteMode === 'transit') {
-      await planMap.setRoute(null, stops, { fit: forceFit });
+      await planMap.setRoute(null, stops, { fit: forceFit, schematic: true, directionsUrl: transitDirectionsUrl(mapIds) });
       if (revision !== planRevision) return;
-      $('#plan-map-status').textContent = 'Расписание и пересадки смотрите в Яндекс Картах.';
+      $('#plan-distance').textContent = 'Общественный транспорт';
+      $('#plan-map-status').textContent = 'Пунктир соединяет остановки схематично. Точные линии и пересадки смотрите в Яндекс Картах.';
       return;
     }
     $('#plan-map-status').textContent = 'Прокладываем маршрут по дорожной сети…';
@@ -498,7 +499,7 @@
 
   async function initializeMaps() {
     try {
-      routeModule = await import('./map.js?v=17');
+      routeModule = await import('./map.js?v=21');
       const createRouteMap = routeModule.createRouteMap;
       const sharedOptions = {
         onPlaceSelect: id => setPlace(id),
@@ -556,9 +557,18 @@
   }
 
   $$('input[name="mustVisit"]').forEach(input => input.addEventListener('change', event => {
+    const changed = event.currentTarget;
     const selected = selectedRequiredStops();
+    if (changed.checked && outsideRegion[changed.value]) {
+      const conflicting = selected.find(id => id !== changed.value && outsideRegion[id] && outsideRegion[id] !== outsideRegion[changed.value]);
+      if (conflicting) {
+        changed.checked = false;
+        $('#planner-status').textContent = `В одном маршруте выберите одно загородное направление. «${places[conflicting].shortName || places[conflicting].name}» уже выбрано; «${places[changed.value].shortName || places[changed.value].name}» не добавлен.`;
+        return;
+      }
+    }
     if (selected.length > 3) {
-      event.currentTarget.checked = false;
+      changed.checked = false;
       $('#planner-status').textContent = 'Можно закрепить не больше трёх обязательных точек.';
       return;
     }
@@ -596,7 +606,15 @@
   let copyFeedbackTimer;
   $('#copy-plan').addEventListener('click', async event => {
     const button = event.currentTarget;
+    const status = $('#plan-copy-status');
     const text = `Маршрут: ${$('#plan-title').textContent}\n${lastPlan.map((id, i) => `${i + 1}. ${places[id].name}`).join('\n')}\nТемп: ${paceLabels[lastPace]} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'}\n\n${$('#plan-explanation').textContent}`;
+    clearTimeout(copyFeedbackTimer);
+    button.disabled = true;
+    button.classList.remove('is-copied');
+    button.classList.add('is-copying');
+    button.setAttribute('aria-label', 'Копируем маршрут');
+    button.title = 'Копируем маршрут';
+    status.textContent = 'Копируем маршрут…';
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -608,17 +626,34 @@
       field.remove();
       button.focus({ preventScroll: true });
       if (!copied) {
-        $('#plan-copy-status').textContent = 'Браузер запретил копирование.';
+        button.disabled = false;
+        button.classList.remove('is-copying');
+        button.classList.remove('is-copied');
+        button.setAttribute('aria-label', 'Не удалось скопировать маршрут');
+        button.title = 'Не удалось скопировать маршрут';
+        status.textContent = 'Браузер запретил копирование.';
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer = setTimeout(() => {
+          button.setAttribute('aria-label', 'Скопировать маршрут');
+          button.title = 'Скопировать маршрут';
+          status.textContent = '';
+        }, 4_000);
         return;
       }
     }
+    button.disabled = false;
+    button.classList.remove('is-copying');
     button.classList.add('is-copied');
-    $('#plan-copy-status').textContent = 'Маршрут скопирован';
+    button.setAttribute('aria-label', 'Маршрут скопирован');
+    button.title = 'Маршрут скопирован';
+    status.textContent = 'Маршрут скопирован';
     clearTimeout(copyFeedbackTimer);
     copyFeedbackTimer = setTimeout(() => {
       button.classList.remove('is-copied');
-      $('#plan-copy-status').textContent = '';
-    }, 2500);
+      button.setAttribute('aria-label', 'Скопировать маршрут');
+      button.title = 'Скопировать маршрут';
+      status.textContent = '';
+    }, 4_000);
   });
 
   const dayTabs = $$('.day-switch__tab');

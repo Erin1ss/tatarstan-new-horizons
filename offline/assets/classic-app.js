@@ -195,9 +195,9 @@
     if (!primaryMap) return;
     const stops = stopsForMap(currentRouteIds);
     if (routeMode === 'transit') {
-      await primaryMap.setRoute(null, stops, { fit: false });
+      await primaryMap.setRoute(null, stops, { fit, schematic: true, directionsUrl: transitDirectionsUrl(currentRouteIds) });
       $('#map-route-stats').textContent = 'Общественный транспорт · внешний сервис';
-      $('#map-status').textContent = 'Геометрия общественного транспорта здесь не подменяется автомобильным маршрутом. Откройте расчёт в Яндекс Картах.';
+      $('#map-status').textContent = 'Пунктир соединяет остановки схематично. Точные линии и пересадки смотрите в Яндекс Картах.';
       return;
     }
     $('#map-status').textContent = 'Прокладываем путь по реальным улицам и дорожкам…';
@@ -228,8 +228,9 @@
     if (!planMap) return;
     const stops = stopsForMap(mapIds);
     if (planRouteMode === 'transit') {
-      await planMap.setRoute(null, stops, { fit: false });
-      $('#plan-map-status').textContent = 'Для общественного транспорта откройте расчёт во внешнем сервисе.';
+      await planMap.setRoute(null, stops, { fit: forceFit, schematic: true, directionsUrl: transitDirectionsUrl(mapIds) });
+      $('#plan-distance').textContent = 'Общественный транспорт';
+      $('#plan-map-status').textContent = 'Пунктир соединяет остановки схематично. Точные линии и пересадки смотрите в Яндекс Картах.';
       return;
     }
     $('#plan-map-status').textContent = 'Прокладываем маршрут по дорожной сети…';
@@ -264,6 +265,7 @@
     });
     const list = $('#stop-list');
     list.replaceChildren();
+    let hasInitialPlace = false;
     route.stops.forEach((stop, index) => {
       const place = places[stop.placeId];
       const row = document.createElement('li');
@@ -292,7 +294,10 @@
       interval.textContent = `${stop.time} — ${stop.end}`;
       row.append(interval);
       list.append(row);
-      if (index === 0 && place) setPlace(place.id);
+      if (place && !hasInitialPlace) {
+        hasInitialPlace = true;
+        setPlace(place.id);
+      }
     });
     const visibleIds = dayRoutes[activeDay];
     updateLiveRoute(visibleIds, activeDay, { fit: true, animate: false });
@@ -452,7 +457,7 @@
 
   async function initializeMaps() {
     try {
-      routeModule = await import('./map.js?v=17');
+      routeModule = await import('./map.js?v=21');
       const createRouteMap = routeModule.createRouteMap;
       const sharedOptions = {
         onPlaceSelect: id => setPlace(id),
@@ -501,9 +506,18 @@
   }
 
   $$('input[name="mustVisit"]').forEach(input => input.addEventListener('change', event => {
+    const changed = event.currentTarget;
     const selected = selectedRequiredStops();
+    if (changed.checked && outsideRegion[changed.value]) {
+      const conflicting = selected.find(id => id !== changed.value && outsideRegion[id] && outsideRegion[id] !== outsideRegion[changed.value]);
+      if (conflicting) {
+        changed.checked = false;
+        $('#planner-status').textContent = `В одном маршруте выберите одно загородное направление. «${places[conflicting].shortName || places[conflicting].name}» уже выбрано; «${places[changed.value].shortName || places[changed.value].name}» не добавлен.`;
+        return;
+      }
+    }
     if (selected.length > 3) {
-      event.currentTarget.checked = false;
+      changed.checked = false;
       $('#planner-status').textContent = 'Можно закрепить не больше трёх обязательных точек.';
       return;
     }
@@ -535,16 +549,53 @@
     button.querySelector('span').textContent = 'Собрать маршрут';
   });
 
-  $('#copy-plan').addEventListener('click', async () => {
+  let copyFeedbackTimer;
+  $('#copy-plan').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const status = $('#plan-copy-status');
     const text = `Маршрут: ${$('#plan-title').textContent}\n${lastPlan.map((id, i) => `${i + 1}. ${places[id].name}`).join('\n')}\nТемп: ${paceLabels[lastPace]} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'}\n\n${$('#plan-explanation').textContent}`;
+    clearTimeout(copyFeedbackTimer);
+    button.disabled = true;
+    button.classList.remove('is-copied');
+    button.classList.add('is-copying');
+    button.setAttribute('aria-label', 'Копируем маршрут');
+    button.title = 'Копируем маршрут';
+    status.textContent = 'Копируем маршрут…';
     try {
       await navigator.clipboard.writeText(text);
-      $('#planner-status').textContent = 'Маршрут скопирован';
     } catch {
       const field = document.createElement('textarea');
-      field.value = text; document.body.append(field); field.select(); document.execCommand('copy'); field.remove();
-      $('#planner-status').textContent = 'Маршрут скопирован';
+      field.value = text; document.body.append(field); field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      if (!copied) {
+        button.disabled = false;
+        button.classList.remove('is-copying');
+        button.setAttribute('aria-label', 'Не удалось скопировать маршрут');
+        button.title = 'Не удалось скопировать маршрут';
+        status.textContent = 'Браузер запретил копирование.';
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer = setTimeout(() => {
+          button.setAttribute('aria-label', 'Скопировать маршрут');
+          button.title = 'Скопировать маршрут';
+          status.textContent = '';
+        }, 4_000);
+        return;
+      }
     }
+    button.disabled = false;
+    button.classList.remove('is-copying');
+    button.classList.add('is-copied');
+    button.setAttribute('aria-label', 'Маршрут скопирован');
+    button.title = 'Маршрут скопирован';
+    status.textContent = 'Маршрут скопирован';
+    clearTimeout(copyFeedbackTimer);
+    copyFeedbackTimer = setTimeout(() => {
+      button.classList.remove('is-copied');
+      button.setAttribute('aria-label', 'Скопировать маршрут');
+      button.title = 'Скопировать маршрут';
+      status.textContent = '';
+    }, 4_000);
   });
 
   $$('.day-switch__tab').forEach(tab => tab.addEventListener('click', () => renderDay(tab.dataset.day)));

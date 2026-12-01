@@ -78,8 +78,9 @@
 #plan-map-summary { display: block; margin-top: 6px; color: #dae2d5; font-size: 14px; }
 #copy-plan { flex: none; width: auto; min-width: 44px; height: 44px; gap: 6px; color: inherit; border-color: #819e88; }
 #copy-plan:hover { background: #385446; }
-#copy-plan.is-copied { display: inline-flex; padding-inline: 12px; border-radius: 22px; }
+#copy-plan:is(.is-copied, .is-copying) { display: inline-flex; padding-inline: 12px; border-radius: 22px; }
 #copy-plan.is-copied::after { content: 'Скопировано'; font-size: 12px; }
+#copy-plan.is-copying::after { content: 'Копируем…'; font-size: 12px; }
 #plan-copy-status:not(:empty) { display: block; padding: 6px var(--plan-inset); font-size: 13px; }
 .plan-result:has(#copy-plan.is-copied) #plan-copy-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .plan-map { margin: 0; border: 0; background: transparent; }
