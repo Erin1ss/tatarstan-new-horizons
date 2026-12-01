@@ -1,8 +1,9 @@
 import * as maplibregl from './vendor/maplibre-gl.mjs?v=2';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
-const IMAGERY_URL = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg';
+const IMAGERY_URL = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const TERRAIN_TILES = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
+const CINEMATIC_DETAIL_LAYERS = ['poi_r20', 'poi_r7', 'poi_r1', 'poi_transit'];
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -108,6 +109,7 @@ class CinematicCameraController {
     this.duration = 0;
     this.lastFrameAt = 0;
     this.isCameraUpdating = false;
+    this.cameraState = null;
     this.heading = 0;
     this.progress = 1;
     this.activeStopId = '';
@@ -133,9 +135,31 @@ class CinematicCameraController {
     this.setProgress(1);
   }
 
-  moveCamera(cameraOptions) {
+  moveCamera(cameraOptions, deltaMs = 16, snap = false) {
+    const target = {
+      center: cameraOptions.center?.toArray?.() || cameraOptions.center,
+      zoom: cameraOptions.zoom,
+      bearing: cameraOptions.bearing,
+      pitch: cameraOptions.pitch
+    };
+    if (!this.cameraState || snap) {
+      this.cameraState = target;
+    } else {
+      const elapsed = clamp(deltaMs, 1, 80);
+      const blend = (timeConstant) => 1 - Math.exp(-elapsed / timeConstant);
+      const positionBlend = blend(180);
+      this.cameraState = {
+        center: [
+          this.cameraState.center[0] + (target.center[0] - this.cameraState.center[0]) * positionBlend,
+          this.cameraState.center[1] + (target.center[1] - this.cameraState.center[1]) * positionBlend
+        ],
+        zoom: this.cameraState.zoom + (target.zoom - this.cameraState.zoom) * blend(230),
+        bearing: angleBlend(this.cameraState.bearing, target.bearing, blend(300)),
+        pitch: this.cameraState.pitch + (target.pitch - this.cameraState.pitch) * blend(200)
+      };
+    }
     this.isCameraUpdating = true;
-    try { this.map.jumpTo(cameraOptions); }
+    try { this.map.jumpTo(this.cameraState); }
     finally { this.isCameraUpdating = false; }
   }
 
@@ -185,7 +209,7 @@ class CinematicCameraController {
     return 1;
   }
 
-  async start(duration = 12_000, fullScreen = false) {
+  async start(duration = null, fullScreen = false) {
     if (this.isPlaying && this.isPaused) {
       this.resume();
       return;
@@ -202,9 +226,10 @@ class CinematicCameraController {
     }
 
     this.cancel();
+    this.owner.setCinematicDetails(true);
     this.isPlaying = true;
     this.isPaused = false;
-    this.duration = duration / this.speed;
+    this.duration = (duration || this.owner.cinematicDuration()) / this.speed;
     this.startedAt = performance.now();
     this.pausedTotal = 0;
     this.lastFrameAt = this.startedAt;
@@ -220,11 +245,12 @@ class CinematicCameraController {
     }) || {};
     const overviewCenter = overview.center?.toArray?.() || this.coordinates[0];
     const overviewZoom = overview.zoom || (this.metrics.length > 30_000 ? 7.4 : 11.6);
-    const followZoom = this.metrics.length > 30_000 ? 11.2 : 13.1;
+    const followZoom = this.metrics.length > 30_000 ? 12.3 : 14.2;
     const pitch = this.owner.cameraPitch();
     this.owner.lastCamera = { overviewCenter, overviewZoom, followZoom, pitch };
     this.map.stop();
-    this.moveCamera({ center: overviewCenter, zoom: overviewZoom, bearing: 0, pitch: 10 });
+    this.cameraState = null;
+    this.moveCamera({ center: overviewCenter, zoom: overviewZoom, bearing: 0, pitch: 10 }, 0, true);
     this.owner.setStatus('Путешествие началось · камера следует по реальному маршруту.');
     this.frame = requestAnimationFrame((time) => this.render(time, { overviewCenter, overviewZoom, followZoom, pitch }));
   }
@@ -242,14 +268,14 @@ class CinematicCameraController {
 
     if (phase < introEnd) {
       this.setProgress(0);
-      this.moveCamera({ center: camera.overviewCenter, zoom: camera.overviewZoom, bearing: 0, pitch: 10 });
+      this.moveCamera({ center: camera.overviewCenter, zoom: camera.overviewZoom, bearing: 0, pitch: 10 }, deltaTime);
     } else if (phase < descentEnd) {
       const t = ease((phase - introEnd) / (descentEnd - introEnd));
       const destination = this.coordinates[0];
       const zoom = camera.overviewZoom + (camera.followZoom + .6 - camera.overviewZoom) * t;
       const bearing = bearingBetween(destination, this.coordinates[Math.min(5, this.coordinates.length - 1)] || destination);
       this.heading = angleBlend(this.heading, bearing, 1 - Math.exp(-deltaTime / 460));
-      this.moveCamera({ center: [camera.overviewCenter[0] + (destination[0] - camera.overviewCenter[0]) * t, camera.overviewCenter[1] + (destination[1] - camera.overviewCenter[1]) * t], zoom, pitch: camera.pitch * t, bearing: this.heading });
+      this.moveCamera({ center: [camera.overviewCenter[0] + (destination[0] - camera.overviewCenter[0]) * t, camera.overviewCenter[1] + (destination[1] - camera.overviewCenter[1]) * t], zoom, pitch: camera.pitch * t, bearing: this.heading }, deltaTime);
       this.setProgress(0);
     } else if (phase < orbitEnd) {
       const t = ease((phase - descentEnd) / (orbitEnd - descentEnd));
@@ -257,36 +283,40 @@ class CinematicCameraController {
       const forward = pointAt(this.metrics, this.coordinates, .025);
       const bearing = bearingBetween(landmark, forward);
       this.heading = angleBlend(bearing - 21, bearing + 21, t);
-      this.moveCamera({ center: landmark, zoom: camera.followZoom + .3, pitch: camera.pitch * .9, bearing: this.heading });
+      this.moveCamera({ center: landmark, zoom: camera.followZoom + .3, pitch: camera.pitch * .9, bearing: this.heading }, deltaTime);
       this.setProgress(0);
     } else if (phase < finishStart) {
       const time = (phase - orbitEnd) / (finishStart - orbitEnd);
       const progress = this.pacedProgress(time);
-      const lookAhead = Math.min(1, progress + (this.metrics.length > 30_000 ? .035 : .06));
+      const routeLength = Math.max(1, this.metrics.length);
+      const lookAhead = Math.min(1, progress + (this.metrics.length > 30_000 ? 900 : 240) / routeLength);
       const center = pointAt(this.metrics, this.coordinates, lookAhead);
-      const directionPoint = pointAt(this.metrics, this.coordinates, Math.min(1, progress + .018));
-      const previousPoint = pointAt(this.metrics, this.coordinates, Math.max(0, progress - .012));
+      const directionPoint = pointAt(this.metrics, this.coordinates, Math.min(1, progress + 110 / routeLength));
+      const previousPoint = pointAt(this.metrics, this.coordinates, Math.max(0, progress - 35 / routeLength));
       const targetBearing = bearingBetween(previousPoint, directionPoint);
-      this.heading = angleBlend(this.heading, targetBearing, 1 - Math.exp(-deltaTime / 520));
-      const nearestStop = this.stopFractions.reduce((result, stop) => Math.min(result, Math.abs(stop.progress - progress)), 1);
-      const landmarkZoom = nearestStop < .018 ? .75 * (1 - nearestStop / .018) : 0;
+      this.heading = angleBlend(this.heading, targetBearing, 1 - Math.exp(-deltaTime / 380));
+      const nearestStopMeters = this.stopFractions.reduce((result, stop) => Math.min(result, Math.abs(stop.progress - progress) * routeLength), Infinity);
+      const stopWindow = this.metrics.length > 30_000 ? 700 : 360;
+      const landmarkZoom = nearestStopMeters < stopWindow
+        ? (this.metrics.length > 30_000 ? 1.15 : .45) * (1 - nearestStopMeters / stopWindow)
+        : 0;
       const zoom = camera.followZoom + landmarkZoom;
-      this.moveCamera({ center, zoom, pitch: camera.pitch, bearing: this.heading });
+      this.moveCamera({ center, zoom, pitch: camera.pitch, bearing: this.heading }, deltaTime);
       this.setProgress(progress);
     } else {
       const t = ease((phase - finishStart) / (1 - finishStart));
       const target = this.map.cameraForBounds(boundsFor(this.coordinates), {
         padding: this.owner.fitPadding(),
-        maxZoom: this.metrics.length > 30_000 ? 8.4 : 12.8,
+        maxZoom: this.metrics.length > 30_000 ? 9 : 13.8,
         bearing: 0,
-        pitch: 18
+        pitch: Math.min(42, camera.pitch * .75)
       }) || {};
       const endCenter = target.center?.toArray?.() || this.coordinates.at(-1);
       const last = pointAt(this.metrics, this.coordinates, 1);
       const start = pointAt(this.metrics, this.coordinates, .97);
       const zoom = camera.followZoom + (target.zoom - camera.followZoom) * t;
       this.heading = angleBlend(this.heading, 0, 1 - Math.exp(-deltaTime / 600));
-      this.moveCamera({ center: [last[0] + (endCenter[0] - last[0]) * t, last[1] + (endCenter[1] - last[1]) * t], zoom, bearing: this.heading, pitch: camera.pitch + ((target.pitch ?? 18) - camera.pitch) * t });
+      this.moveCamera({ center: [last[0] + (endCenter[0] - last[0]) * t, last[1] + (endCenter[1] - last[1]) * t], zoom, bearing: this.heading, pitch: camera.pitch + ((target.pitch ?? Math.min(42, camera.pitch * .75)) - camera.pitch) * t }, deltaTime);
       this.setProgress(1);
       if (t > .8 && this.activeStopId !== this.stopFractions.at(-1)?.id) this.updateActiveStop(1);
     }
@@ -304,6 +334,7 @@ class CinematicCameraController {
     this.isPaused = true;
     this.pauseStartedAt = performance.now();
     cancelAnimationFrame(this.frame);
+    this.owner.setCinematicDetails(false);
     this.owner.setPlaybackState('paused');
     this.owner.setStatus('Пауза · перемещайте карту или продолжите просмотр.');
   }
@@ -312,6 +343,7 @@ class CinematicCameraController {
     if (!this.isPlaying || !this.isPaused) return;
     this.pausedTotal += performance.now() - this.pauseStartedAt;
     this.isPaused = false;
+    this.owner.setCinematicDetails(true);
     this.lastFrameAt = performance.now();
     this.owner.setPlaybackState('playing');
     this.frame = requestAnimationFrame((time) => this.render(time, this.owner.lastCamera));
@@ -323,6 +355,7 @@ class CinematicCameraController {
     this.frame = 0;
     this.isPlaying = false;
     this.isPaused = false;
+    this.owner.setCinematicDetails(false);
     this.owner.updatePlaybackProgress(1);
     this.owner.setPlaybackState('finished');
     this.owner.setStatus('Весь маршрут показан · карту можно перемещать и масштабировать.');
@@ -336,11 +369,12 @@ class CinematicCameraController {
     if (wasPlaying) this.owner.setPlaybackState('idle');
     this.isPlaying = false;
     this.isPaused = false;
+    this.owner.setCinematicDetails(false);
     this.pausedTotal = 0;
     if (manual) this.owner.setStatus('Камера передана вам · маршрут и точки остаются на карте.');
   }
 
-  async replay(duration = 12_000) {
+  async replay(duration = null) {
     await this.start(duration, false);
   }
 }
@@ -361,6 +395,10 @@ class RouteMap {
     this.routeFeature = null;
     this.fpsFrames = 0;
     this.fpsStartedAt = 0;
+    this.lastRoutePaintAt = 0;
+    this.lastRoutePaintProgress = -1;
+    this.lastHeadUpdateAt = 0;
+    this.lastHeadCoordinate = null;
     this.lastCamera = null;
     this.progressElement = null;
     this.currentStopElement = null;
@@ -382,6 +420,19 @@ class RouteMap {
         transformStyle: (_previous, next) => ({
           ...next,
           layers: next.layers.map((layer) => {
+            if (layer.id === 'building-3d') {
+              return {
+                ...layer,
+                minzoom: 12.3,
+                paint: {
+                  ...layer.paint,
+                  'fill-extrusion-base': ['to-number', ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0], 0],
+                  'fill-extrusion-height': ['*', ['to-number', ['coalesce', ['get', 'render_height'], ['get', 'height'], 8], 8], 1.22],
+                  'fill-extrusion-color': '#beb9af',
+                  'fill-extrusion-opacity': 0.64
+                }
+              };
+            }
             const field = layer.layout?.['text-field'];
             if (layer.type !== 'symbol' || !field || !JSON.stringify(field).includes('name:latin')) return layer;
             return { ...layer, layout: { ...layer.layout, 'text-field': ['coalesce', ['get', 'name:nonlatin'], ['get', 'name']] } };
@@ -390,12 +441,12 @@ class RouteMap {
         center: [49.106, 55.798],
         zoom: 10.2,
         bearing: -8,
-        pitch: 35,
-        maxPitch: 65,
+        pitch: 43,
+        maxPitch: 60,
         minZoom: 5,
         maxZoom: 18,
         renderWorldCopies: false,
-        antialias: false,
+        antialias: this.container.id === 'main-map',
         cooperativeGestures: true,
         fadeDuration: 180,
         attributionControl: false
@@ -449,12 +500,12 @@ class RouteMap {
     this.skipButton = overlay.querySelector('[data-action="skip"]');
     this.fullscreenButton = overlay.querySelector('[data-action="fullscreen"]');
     this.layerButton = null;
-    overlay.querySelector('[data-action="play"]').addEventListener('click', () => this.controller?.start(12_000));
+    overlay.querySelector('[data-action="play"]').addEventListener('click', () => this.controller?.start());
     overlay.querySelector('[data-action="pause"]').addEventListener('click', () => {
       if (this.controller?.isPaused) this.controller.resume();
       else this.controller?.pause();
     });
-    overlay.querySelector('[data-action="replay"]').addEventListener('click', () => this.controller?.replay(12_000));
+    overlay.querySelector('[data-action="replay"]').addEventListener('click', () => this.controller?.replay());
     overlay.querySelector('[data-action="skip"]').addEventListener('click', () => this.skip());
     overlay.querySelector('[data-action="full"]').addEventListener('click', () => this.controller?.start(this.cinematicDuration(), true));
     overlay.querySelector('[data-action="fullscreen"]').addEventListener('click', () => this.toggleFullscreen());
@@ -477,7 +528,7 @@ class RouteMap {
   }
 
   cinematicDuration() {
-    return clamp(21_000 + Math.max(0, this.activeStops.length - 2) * 2_500 + (this.controller?.metrics.length > 30_000 ? 4_000 : 0), 20_000, 45_000);
+    return clamp(32_000 + Math.max(0, this.activeStops.length - 2) * 3_000 + (this.controller?.metrics.length > 30_000 ? 8_000 : 0), 32_000, 55_000);
   }
 
   bindMapEvents() {
@@ -518,28 +569,30 @@ class RouteMap {
 
   addLayers() {
     const style = this.map.getStyle();
-    const beforePark = style.layers.find((layer) => layer.id === 'park')?.id || style.layers.find((layer) => layer.type === 'symbol')?.id;
-    const firstSymbol = style.layers.find((layer) => layer.type === 'symbol')?.id;
+    const building3DIndex = style.layers.findIndex((layer) => layer.id === 'building-3d');
+    const beforeBuilding = style.layers[building3DIndex]?.id || style.layers.find((layer) => layer.type === 'symbol')?.id;
+    const beforeLabels = style.layers.find((layer, index) => index > building3DIndex && layer.type === 'symbol')?.id;
 
     this.map.addSource('satellite', {
       type: 'raster',
       tiles: [IMAGERY_URL],
       tileSize: 256,
       minzoom: 0,
-      maxzoom: 14,
-      attribution: '<a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOxCloudless · modified Copernicus Sentinel data 2025</a>'
+      maxzoom: 19,
+      attribution: '<a href="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener">World Imagery · Sources: Esri, Vantor, Earthstar Geographics, GIS User Community</a>'
     });
     this.map.addLayer({
       id: 'satellite-layer',
       type: 'raster',
       source: 'satellite',
       paint: {
-        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 0, .9, 11, .9, 13, .78, 14, .48, 15, .26],
-        'raster-saturation': -.16,
-        'raster-contrast': .06,
-        'raster-fade-duration': 220
+        'raster-opacity': 1,
+        'raster-saturation': 0,
+        'raster-contrast': 0,
+        'raster-resampling': 'linear',
+        'raster-fade-duration': 120
       }
-    }, beforePark);
+    }, beforeBuilding);
 
     this.map.addSource('cinematic-terrain', {
       type: 'raster-dem',
@@ -555,8 +608,8 @@ class RouteMap {
     this.map.addSource('route-stops', { type: 'geojson', data: EMPTY, tolerance: .2 });
     this.map.addSource('route-head', { type: 'geojson', data: EMPTY });
 
-    this.map.addLayer({ id: 'route-underlay', type: 'line', source: 'route-geometry', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f6efdf', 'line-width': 8, 'line-opacity': .9, 'line-blur': .15 } }, firstSymbol);
-    this.map.addLayer({ id: 'route-progress', type: 'line', source: 'route-geometry', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 4.2, 'line-opacity': .98, 'line-gradient': ['step', ['line-progress'], '#a94431', 0, 'rgba(169,68,49,0)'] } }, firstSymbol);
+    this.map.addLayer({ id: 'route-underlay', type: 'line', source: 'route-geometry', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f6efdf', 'line-width': 8, 'line-opacity': .9, 'line-blur': .15 } }, beforeLabels);
+    this.map.addLayer({ id: 'route-progress', type: 'line', source: 'route-geometry', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 4.2, 'line-opacity': .98, 'line-gradient': ['step', ['line-progress'], '#a94431', 0, 'rgba(169,68,49,0)'] } }, beforeLabels);
 
     const fonts = style.layers.find((layer) => layer.type === 'symbol' && layer.layout?.['text-font'])?.layout['text-font'] || ['Open Sans Bold'];
     this.map.addLayer({
@@ -567,26 +620,26 @@ class RouteMap {
         'circle-stroke-color': '#17382d', 'circle-stroke-width': 2,
         'circle-opacity': .98
       }
-    }, firstSymbol);
+    }, beforeLabels);
     this.map.addLayer({
       id: 'route-stop-numbers', type: 'symbol', source: 'route-stops',
       layout: { 'text-field': ['get', 'index'], 'text-font': fonts, 'text-size': 9, 'text-allow-overlap': true, 'text-ignore-placement': true },
       paint: { 'text-color': ['case', ['boolean', ['get', 'selected'], false], '#fff8e9', '#1d372d'], 'text-halo-color': '#f7f0e2', 'text-halo-width': .4 }
-    }, firstSymbol);
+    }, beforeLabels);
     this.map.addLayer({
       id: 'route-stop-labels', type: 'symbol', source: 'route-stops',
       minzoom: 11.6,
       layout: { 'text-field': ['get', 'label'], 'text-font': fonts, 'text-size': ['interpolate', ['linear'], ['zoom'], 11.6, 10, 15, 12], 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 12, 'text-optional': true, 'text-allow-overlap': false },
       paint: { 'text-color': '#20392e', 'text-halo-color': '#f4eddd', 'text-halo-width': 1.2 }
-    }, firstSymbol);
+    }, beforeLabels);
     this.map.addLayer({
       id: 'route-head-halo', type: 'circle', source: 'route-head',
       paint: { 'circle-radius': 10, 'circle-color': '#a94431', 'circle-opacity': .22, 'circle-blur': .15 }
-    }, firstSymbol);
+    }, beforeLabels);
     this.map.addLayer({
       id: 'route-head-dot', type: 'circle', source: 'route-head',
       paint: { 'circle-radius': 4.6, 'circle-color': '#17382d', 'circle-stroke-color': '#f7f0e2', 'circle-stroke-width': 2.2 }
-    }, firstSymbol);
+    }, beforeLabels);
 
     this.map.setLayoutProperty('satellite-layer', 'visibility', this.hasSatellite ? 'visible' : 'none');
   }
@@ -610,6 +663,10 @@ class RouteMap {
     const ready = await this.ready;
     if (!ready || this.failed) return false;
     this.controller.cancel();
+    this.lastRoutePaintAt = 0;
+    this.lastRoutePaintProgress = -1;
+    this.lastHeadUpdateAt = 0;
+    this.lastHeadCoordinate = null;
     this.activeStops = stops;
     this.routeFeature = lineFeature(route);
     this.controller.setRoute(route, stops);
@@ -618,10 +675,10 @@ class RouteMap {
     this.setStops(stops);
     const visible = Boolean(this.routeFeature);
     for (const layer of ['route-underlay', 'route-progress']) this.map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
-    this.updateRouteProgress(visible ? 1 : 0);
+    this.updateRouteProgress(visible ? 1 : 0, { force: true });
     if (!visible) this.map.getSource('route-head').setData(emptyFeatureCollection());
     if (fit) this.fit({ duration: prefersReducedMotion() ? 0 : 1_000 });
-    if (animate && visible) this.controller.start(12_000);
+    if (animate && visible) this.controller.start();
     return visible;
   }
 
@@ -671,9 +728,9 @@ class RouteMap {
     const long = this.controller.metrics.length > 30_000;
     this.map.fitBounds(boundsFor(coordinates), {
       padding: this.fitPadding(),
-      maxZoom: long ? 8.7 : 13.6,
+      maxZoom: long ? 9 : 14.1,
       bearing: 0,
-      pitch: this.quality === 'compatibility' ? 0 : 26,
+      pitch: this.quality === 'compatibility' ? 0 : 34,
       duration: prefersReducedMotion() ? 0 : duration,
       essential: false
     });
@@ -688,16 +745,26 @@ class RouteMap {
     this.map.easeTo({ center: stop.coordinates, zoom: Math.max(this.map.getZoom(), zoom), bearing: this.map.getBearing(), pitch: this.cameraPitch(), duration: prefersReducedMotion() ? 0 : 900, essential: false });
   }
 
-  updateRouteProgress(progress) {
+  updateRouteProgress(progress, { force = false } = {}) {
     if (!this.loaded || !this.map.getSource('route-geometry')) return;
     const safeProgress = clamp(progress, 0, 1);
+    const now = performance.now();
+    if (!force && safeProgress === this.lastRoutePaintProgress) return;
+    if (!force && now - this.lastRoutePaintAt < 40 && Math.abs(safeProgress - this.lastRoutePaintProgress) < .002) return;
+    this.lastRoutePaintAt = now;
+    this.lastRoutePaintProgress = safeProgress;
     this.map.setPaintProperty('route-progress', 'line-gradient', [
       'step', ['line-progress'], '#a94431', safeProgress, 'rgba(169,68,49,0)'
     ]);
   }
 
-  updateHead(coordinate) {
+  updateHead(coordinate, { force = false } = {}) {
     if (!this.loaded || !this.map.getSource('route-head')) return;
+    const now = performance.now();
+    if (!force && now - this.lastHeadUpdateAt < 33) return;
+    if (!force && this.lastHeadCoordinate?.[0] === coordinate[0] && this.lastHeadCoordinate?.[1] === coordinate[1]) return;
+    this.lastHeadUpdateAt = now;
+    this.lastHeadCoordinate = coordinate;
     this.map.getSource('route-head').setData({
       type: 'FeatureCollection',
       features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: coordinate } }]
@@ -729,7 +796,7 @@ class RouteMap {
 
   cameraPitch() {
     if (this.quality === 'compatibility') return 0;
-    return this.quality === 'ultra' ? 59 : 48;
+    return this.quality === 'ultra' ? 57 : 52;
   }
 
   chooseAutomaticQuality() {
@@ -747,14 +814,17 @@ class RouteMap {
     const quality = value === 'auto' ? this.chooseAutomaticQuality() : value;
     this.quality = ['ultra', 'balanced', 'compatibility'].includes(quality) ? quality : 'balanced';
     const terrain = this.quality !== 'compatibility';
-    const exaggeration = this.quality === 'ultra' ? 1.04 : .82;
+    const exaggeration = this.quality === 'ultra' ? 1.32 : 1.14;
     if (terrain) {
       try { this.map.setTerrain({ source: 'cinematic-terrain', exaggeration }); }
       catch { this.map.setTerrain(null); }
     } else this.map.setTerrain(null);
 
     const buildingLayer = this.map.getLayer('building-3d');
-    if (buildingLayer) this.map.setLayoutProperty('building-3d', 'visibility', this.quality === 'compatibility' ? 'none' : 'visible');
+    if (buildingLayer) {
+      this.map.setLayoutProperty('building-3d', 'visibility', this.quality === 'compatibility' ? 'none' : 'visible');
+      this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', this.hasSatellite ? .64 : .94);
+    }
     if (this.controller?.isPlaying && !preservePlayback) this.controller.cancel(true);
   }
 
@@ -778,6 +848,16 @@ class RouteMap {
     this.hasSatellite = Boolean(visible);
     if (!this.loaded) return;
     this.map.setLayoutProperty('satellite-layer', 'visibility', visible ? 'visible' : 'none');
+    if (this.map.getLayer('building-3d')) {
+      this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', visible ? .64 : .94);
+    }
+  }
+
+  setCinematicDetails(visible) {
+    if (!this.loaded) return;
+    for (const layer of CINEMATIC_DETAIL_LAYERS) {
+      if (this.map.getLayer(layer)) this.map.setLayoutProperty(layer, 'visibility', visible ? 'none' : 'visible');
+    }
   }
 
   async toggleFullscreen() {
