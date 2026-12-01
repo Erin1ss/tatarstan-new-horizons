@@ -1,4 +1,4 @@
-import * as maplibregl from './vendor/maplibre-gl.mjs';
+import * as maplibregl from './vendor/maplibre-gl.mjs?v=2';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const IMAGERY_URL = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg';
