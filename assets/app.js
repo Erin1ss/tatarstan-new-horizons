@@ -453,7 +453,10 @@
         image.height = 48;
         image.loading = 'lazy';
         text.append(title, note, image);
-        text.addEventListener('click', () => selectPlanPlace(id));
+        text.addEventListener('click', () => {
+          selectPlanPlace(id);
+          if (planMap?.loaded && matchMedia('(max-width: 860px)').matches) scrollToId('plan-map-stage');
+        });
         li.append(time, marker, text);
         timeline.append(li);
       });
@@ -582,7 +585,10 @@
     const plan = { ...(remote || pickLocalRoute(params)), days: params.days, pace: params.pace, transport: params.transport };
     if (!remote && liveAI) $('#planner-status').textContent = 'Groq временно недоступен · показан локальный подбор';
     renderPlan(plan, true);
-    if (window.matchMedia('(max-width: 860px)').matches) window.setTimeout(() => scrollToId('plan-result'), 50);
+    if (matchMedia('(max-width: 860px)').matches) {
+      $('#plan-title').focus({ preventScroll: true });
+      scrollToId('plan-result');
+    }
     button.disabled = false;
     button.querySelector('span').textContent = 'Собрать маршрут';
   });
@@ -656,6 +662,32 @@
   });
   $('#back-top').addEventListener('click', () => scrollToId('top'));
 
+  const header = $('.masthead');
+  const menuButton = $('.mobile-menu');
+  const narrowHeader = matchMedia('(max-width: 860px)');
+  function setMenu(open) {
+    menuButton.setAttribute('aria-expanded', String(open));
+    menuButton.firstChild.textContent = open ? 'Закрыть ' : 'Меню ';
+    menuButton.lastElementChild.textContent = open ? '×' : '☰';
+  }
+  header.dataset.menuReady = 'true';
+  menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') === 'false'));
+  header.addEventListener('click', event => {
+    if (event.target.closest('a, #presentation-open')) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+      setMenu(false);
+      menuButton.focus();
+    }
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!header.contains(event.target)) setMenu(false);
+  });
+  header.addEventListener('focusout', event => {
+    if (event.relatedTarget && !header.contains(event.relatedTarget)) setMenu(false);
+  });
+  narrowHeader.addEventListener('change', () => setMenu(false));
   const navLinks = $$('.primary-nav a');
   function markCurrentSection() {
     const top = $('.masthead').getBoundingClientRect().bottom + 100;
@@ -720,7 +752,7 @@
     presentationRequestedFullscreen = false;
     presentation.hidden = true;
     document.body.classList.remove('presentation-open');
-    $('#presentation-open').focus();
+    (narrowHeader.matches ? menuButton : $('#presentation-open')).focus();
   }
   presentation.addEventListener('cancel', event => {
     event.preventDefault();

@@ -14,6 +14,7 @@
   <link data-modern-style rel="stylesheet" href="assets/route-design.css?v=1">
   <link data-modern-style rel="stylesheet" href="assets/planner-design.css?v=1">
   <link rel="stylesheet" href="assets/design-choice.css">
+  <link data-modern-style rel="stylesheet" href="assets/mobile.css?v=1">
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
@@ -22,7 +23,8 @@
       <span class="wordmark__seal" aria-hidden="true">Т</span>
       <span>Татарстан<small>Новые горизонты</small></span>
     </a>
-    <nav class="primary-nav" aria-label="Основная навигация">
+    <button type="button" class="mobile-menu" aria-expanded="false" aria-controls="header-links">Меню <span aria-hidden="true">☰</span></button>
+    <div id="header-links"><nav class="primary-nav" aria-label="Основная навигация">
       <a href="#route">Маршрут</a>
       <a href="#map">Карта</a>
       <a href="#planner">Планировщик</a>
@@ -32,7 +34,7 @@
     <button class="presentation-button" id="presentation-open" type="button" aria-label="Открыть режим презентации">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v12H3zM8 20h8M12 16.5V20M6 8h12M6 11h7"/></svg>
       <span>Презентация</span>
-    </button></div>
+    </button></div></div>
   </header>
 
   <main id="main">
@@ -131,7 +133,8 @@
           <p class="planner-status" id="planner-status" aria-live="polite">Подбор работает без интернета · карта онлайн</p>
         </form>
         <div class="plan-result" id="plan-result" aria-live="polite">
-          <div class="plan-result__head"><div><h3 id="plan-title">Казань · Свияжск</h3><span id="plan-map-summary">4 точки · 2 дня · в меру</span></div><button class="icon-button" id="copy-plan" type="button" aria-label="Скопировать маршрут" title="Скопировать маршрут"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M16 8V5H4v13h4"/></svg></button></div>
+          <a class="plan-edit-link" href="#planner-form">← Изменить параметры</a>
+          <div class="plan-result__head"><div><h3 id="plan-title" tabindex="-1">Казань · Свияжск</h3><span id="plan-map-summary">4 точки · 2 дня · в меру</span></div><button class="icon-button" id="copy-plan" type="button" aria-label="Скопировать маршрут" title="Скопировать маршрут"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M16 8V5H4v13h4"/></svg></button></div>
           <span id="plan-copy-status" role="status" aria-live="polite"></span>
           <section class="plan-map" aria-label="Карта построенного маршрута">
             <div class="plan-map__stage" id="plan-map-stage" data-loading-map><div class="map-canvas" id="plan-map" aria-label="Карта собранного маршрута" aria-describedby="plan-map-status"></div><div class="map-unavailable" id="plan-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Список остановок доступен ниже.</span></div></div>

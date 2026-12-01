@@ -1,0 +1,51 @@
+#header-links { display: contents }
+.mobile-menu, .plan-edit-link { display:none }
+@media (max-width:860px) {
+  html { scroll-padding-top:72px }
+  .masthead[data-menu-ready] { height:58px; padding:0 clamp(16px,4vw,32px); flex-wrap:nowrap; justify-content:space-between }
+  .masthead[data-menu-ready] .mobile-menu { display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:0 12px; font:600 15px var(--sans); color:var(--ink); background:transparent; border:0; cursor:pointer }
+  .mobile-menu span { font-size:19px; line-height:1 }
+  [data-menu-ready] .mobile-menu[aria-expanded="false"] + #header-links { display:none }
+  .mobile-menu[aria-expanded="true"] + #header-links { display:grid; position:absolute; inset:100% 0 auto; padding:8px clamp(16px,4vw,32px) 16px; max-height:calc(100dvh - 60px); overflow:auto; background:#faf8f1; box-shadow:0 12px 20px #16332824 }
+  #header-links .primary-nav { order:0; max-width:none; display:grid; gap:0; width:100%; overflow:visible }
+  #header-links .primary-nav a:nth-child(n) { display:flex; align-items:center; padding:9px 5px; font-size:16px; min-height:46px; border-bottom:1px solid #d5dacd }
+  #header-links .masthead-actions { margin:12px 0 0; justify-content:space-between }
+  #header-links .presentation-button { width:auto; padding-inline:12px; min-height:44px }
+  #header-links .presentation-button span { display:inline }
+  #header-links .design-switch { font-size:14px }
+  .plan-edit-link { display:flex; align-items:center; min-height:44px; padding:7px var(--plan-inset); width:fit-content; color:var(--ink); font-size:14px; text-underline-offset:3px }
+}
+@media (max-width:760px) {
+  .hero { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end; padding:clamp(150px,27svh,235px) clamp(18px,5vw,36px) 27px; min-height:0; height:auto }
+  .hero::after { background:linear-gradient(0deg,#102c23 7%,#102c23ed 36%,#102c239c 59%,#102c2300 87%) }
+  .atlas-cover-photo { object-position:60% 40% }
+  .atlas-edition { margin-bottom:13px; font-size:11px }
+  .hero h1 { font-size:clamp(51px,12vw,80px); margin-bottom:12px }
+  .atlas-dek { font-size:17px; margin-bottom:20px; max-width:32ch }
+  .atlas-caption { top:12px; right:14px; bottom:auto; font-size:11px }
+  .atlas-actions { display:grid; grid-template-columns:1fr; gap:3px; max-width:360px }
+  .atlas-actions a { justify-content:center; min-height:46px }
+  #route, #planner, .notes-section { padding-inline:clamp(12px,4vw,28px); padding-block:46px }
+  #route .section-heading h2,.planner-section .section-heading h2,.notes-heading h2 { font-size:clamp(36px,8.5vw,52px); line-height:1.04 }
+  #route .map-tools { display:grid; grid-template-columns:minmax(0,1fr); gap:9px }
+  #route .map-tools__mode { display:grid; grid-template-columns:auto minmax(0,1fr) }
+  #route .map-tools__mode > span { position:static; width:auto; height:auto; clip-path:none; overflow:visible }
+  #route .map-tools__mode select { width:100%; min-width:0 }
+  #route .map-tools__display { justify-content:space-between }
+  #route .map-tools :is(select,button,summary), .plan-fit, .map-cinema-ui button, .map-cinema-ui__speed select { min-height:44px }
+  .map-cinema-ui__controls { flex-wrap:wrap; max-width:100%; gap:4px }
+  .map-cinema-ui__controls button { min-height:44px }
+  .map-cinema-ui button, .map-cinema-ui__speed select {font-size:13px}
+  .map-canvas .maplibregl-ctrl-group button { width:40px!important; height:40px!important }
+  .plan-map__stage:not(:fullscreen):not(.is-fullscreen) {height:clamp(345px,54svh,490px)}
+  .planner-form input[type=text] {font-size:16px}
+  .planner-form .segmented span,.planner-form .choice-list span,.planner-form .stop-picks span {min-height:44px}
+  .planner-form .segmented:has([name=transport]) {grid-auto-flow:row;grid-template-columns:1fr}
+  .planner-form .segmented:has([name=transport]) span {justify-content:start;padding-inline:14px}
+  .presentation:not([hidden]) {grid-template-columns:1fr 1fr;grid-template-rows:5px minmax(0,1fr) auto; gap:0; padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  .presentation__content {grid-column:1/-1; grid-row:2; width:100%; max-height:100%; overflow:auto; padding:65px 22px 18px}
+  .presentation__content h2 {font-size:clamp(38px,10vw,62px)}
+  .presentation__prev,.presentation__next {grid-row:3; width:46px;height:46px}
+  .presentation__prev {grid-column:1;justify-self:end;margin-right:8px}.presentation__next {grid-column:2;justify-self:start;margin-left:8px}
+  .presentation__hint {display:none}
+}
