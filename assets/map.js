@@ -259,9 +259,8 @@ class CinematicCameraController {
     if (!this.isPlaying || this.isPaused) return;
     const elapsed = now - this.startedAt - this.pausedTotal;
     const phase = clamp(elapsed / this.duration, 0, 1);
-    const introEnd = .09;
-    const descentEnd = .25;
-    const orbitEnd = .32;
+    const introEnd = 650 / this.duration;
+    const descentEnd = 2_600 / this.duration;
     const finishStart = .88;
     const deltaTime = Math.max(1, now - this.lastFrameAt);
     this.lastFrameAt = now;
@@ -277,16 +276,8 @@ class CinematicCameraController {
       this.heading = angleBlend(this.heading, bearing, 1 - Math.exp(-deltaTime / 460));
       this.moveCamera({ center: [camera.overviewCenter[0] + (destination[0] - camera.overviewCenter[0]) * t, camera.overviewCenter[1] + (destination[1] - camera.overviewCenter[1]) * t], zoom, pitch: camera.pitch * t, bearing: this.heading }, deltaTime);
       this.setProgress(0);
-    } else if (phase < orbitEnd) {
-      const t = ease((phase - descentEnd) / (orbitEnd - descentEnd));
-      const landmark = this.coordinates[0];
-      const forward = pointAt(this.metrics, this.coordinates, .025);
-      const bearing = bearingBetween(landmark, forward);
-      this.heading = angleBlend(bearing - 21, bearing + 21, t);
-      this.moveCamera({ center: landmark, zoom: camera.followZoom + .3, pitch: camera.pitch * .9, bearing: this.heading }, deltaTime);
-      this.setProgress(0);
     } else if (phase < finishStart) {
-      const time = (phase - orbitEnd) / (finishStart - orbitEnd);
+      const time = (phase - descentEnd) / (finishStart - descentEnd);
       const progress = this.pacedProgress(time);
       const routeLength = Math.max(1, this.metrics.length);
       const lookAhead = Math.min(1, progress + (this.metrics.length > 30_000 ? 900 : 240) / routeLength);
