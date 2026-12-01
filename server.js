@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { places, route } = require('./assets/data.js');
 
 const ROOT = __dirname;
@@ -243,14 +244,25 @@ const server = http.createServer(async (req, res) => {
     } catch { return send(res, 404, { error: 'Not found' }); }
     const content = fs.readFileSync(file);
     const extension = path.extname(file).toLowerCase();
+    const contentType = MIME[extension] || 'application/octet-stream';
+    const compressible = /^(?:text\/(?:html|css|javascript|plain)|application\/(?:javascript|json|geo\+json))/.test(contentType);
+    const acceptsGzip = String(req.headers['accept-encoding'] || '').split(',').some((entry) => {
+      const [encoding, ...parameters] = entry.trim().split(';');
+      if (encoding.toLowerCase() !== 'gzip') return false;
+      const quality = parameters.map((item) => item.trim()).find((item) => item.startsWith('q='));
+      return !quality || Number(quality.slice(2)) > 0;
+    });
+    const body = compressible && content.length >= 1024 && acceptsGzip ? zlib.gzipSync(content) : content;
     const cacheControl = ['.html', '.css', '.js', '.mjs'].includes(extension) ? 'no-cache' : 'public, max-age=3600';
     res.writeHead(200, {
-      'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      'Content-Type': contentType,
       'Cache-Control': cacheControl,
-      'Content-Length': content.length
+      ...(compressible ? { Vary: 'Accept-Encoding' } : {}),
+      ...(body === content ? {} : { 'Content-Encoding': 'gzip' }),
+      'Content-Length': body.length
     });
     if (req.method === 'HEAD') return res.end();
-    return res.end(content);
+    return res.end(body);
   } catch (error) {
     if (error instanceof URIError) return send(res, 400, { error: 'Invalid path' });
     console.error(`Request failed: ${error.name || 'Error'}`);
