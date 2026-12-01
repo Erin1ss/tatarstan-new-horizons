@@ -245,7 +245,9 @@ const server = http.createServer(async (req, res) => {
     const content = fs.readFileSync(file);
     const extension = path.extname(file).toLowerCase();
     const contentType = MIME[extension] || 'application/octet-stream';
-    const compressible = /^(?:text\/(?:html|css|javascript|plain)|application\/(?:javascript|json|geo\+json))/.test(contentType);
+    // Let the fronting Nginx handle HTML compression; compressing it here too
+    // can produce truncated responses when both layers negotiate gzip.
+    const compressible = /^(?:text\/(?:css|javascript|plain)|application\/(?:javascript|json|geo\+json))/.test(contentType);
     const acceptsGzip = String(req.headers['accept-encoding'] || '').split(',').some((entry) => {
       const [encoding, ...parameters] = entry.trim().split(';');
       if (encoding.toLowerCase() !== 'gzip') return false;
