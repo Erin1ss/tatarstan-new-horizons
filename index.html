@@ -7,7 +7,8 @@
   <meta name="description" content="Двухдневный культурный маршрут: Казань и остров-град Свияжск. Интерактивный атлас Татарстана.">
   <title>Мы открываем Татарстан — новые горизонты</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=1">
+  <link rel="stylesheet" href="assets/site.css?v=4">
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
@@ -64,43 +65,31 @@
           <p class="itinerary__footnote">Время условное. Режим работы и стоимость посещения уточняйте перед поездкой.</p>
         </div>
         <div class="map-panel" id="map" aria-label="Интерактивная карта маршрута">
-          <div class="map-panel__top"><span>Карта пути</span><span id="map-provider">СХЕМА · НЕ В МАСШТАБЕ</span></div>
-          <div class="map-tools" aria-label="Настройки маршрута">
-            <label for="route-mode">Путь:</label>
+          <div class="map-panel__top"><span>Карта пути</span><span id="map-provider">ЗАГРУЖАЕМ КАРТУ</span></div>
+          <div class="map-tools" aria-label="Настройки карты и маршрута">
+            <label for="route-mode">Путь</label>
             <select id="route-mode" aria-label="Способ передвижения">
-              <option value="auto">На автомобиле</option>
-              <option value="masstransit">Общественный транспорт</option>
-              <option value="pedestrian" selected>Пешком</option>
+              <option value="car">На автомобиле</option>
+              <option value="foot" selected>Пешком</option>
+              <option value="transit">Общественный транспорт</option>
             </select>
-            <span class="map-tools__hint">Меняйте остановки в Яндекс Картах</span>
+            <label for="map-quality">Режим</label>
+            <select id="map-quality" aria-label="Качество карты">
+              <option value="auto">Авто</option>
+              <option value="ultra">Cinematic Ultra</option>
+              <option value="balanced">Cinematic Balanced</option>
+              <option value="compatibility">Совместимость</option>
+            </select>
+            <button type="button" class="map-layer-toggle" id="map-layer-toggle" aria-pressed="true">Спутник</button>
           </div>
-          <div class="map-stage">
-            <svg class="route-map" id="schematic-map" viewBox="0 0 900 520" role="img" aria-labelledby="map-title map-desc">
-            <title id="map-title">Схема маршрута по Татарстану</title>
-            <desc id="map-desc">Маршрут соединяет Казань и остров-град Свияжск. Выберите точку, чтобы открыть сведения.</desc>
-            <defs>
-              <pattern id="paper-grain" width="44" height="44" patternUnits="userSpaceOnUse"><circle cx="3" cy="8" r=".7" fill="#5d674a" opacity=".13"/><circle cx="26" cy="29" r=".55" fill="#7e5e3d" opacity=".12"/><path d="M8 37l4-1m21-27 3-1" stroke="#776b50" stroke-width=".5" opacity=".1"/></pattern>
-              <pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V12" stroke="#9e987d" stroke-width=".6" opacity=".34"/></pattern>
-            </defs>
-            <rect width="900" height="520" fill="#e9e2d2"/>
-            <rect width="900" height="520" fill="url(#paper-grain)"/>
-            <path class="map-land" d="M30 38C170 15 241 54 329 31s141 14 216 3 171-19 324 19v412c-103-35-195 3-289-13s-149 38-251 15-197 34-299-4Z"/>
-            <path class="map-contour" d="M56 86c117-52 197 18 281-11s146-1 215-13 162-18 281 5M37 115c119-50 201 22 291-7s134 2 221-13 165-17 279 3M42 391c129-46 195 14 284-7s150-5 225 12 173-5 290 23M40 420c114-41 204 17 289-1s157-6 233 12 171 0 277 21"/>
-            <path class="river" d="M-20 288c107-31 142-67 244-51s148 37 239 11 125-81 216-60 131 2 253-45"/>
-            <path class="river river--thin" d="M-8 310c108-32 149-66 240-48s153 36 241 8 129-77 216-56 133 3 245-39"/>
-            <path class="river" d="M143 526c18-57 37-99 31-149s-24-82-3-121 59-67 55-121-22-88-9-158"/>
-            <path class="river river--thin" d="M159 526c21-61 35-100 27-150s-23-81-1-119 57-66 53-122-21-85-9-155"/>
-            <path class="route-line" id="route-line" d="M729 157C670 190 611 192 562 228s-96 10-153 44-121 35-188 5"/>
-            <g class="map-note" aria-hidden="true"><text x="343" y="172">В О Л Г А</text><text x="722" y="379">КАМА</text><text x="70" y="465">Республика Татарстан</text><text x="688" y="63">север</text><path d="M748 72v-24m0 0-5 8m5-8 5 8"/></g>
-            <g class="map-marker" data-place="kremlin" tabindex="0" role="button" aria-label="Казанский кремль"><circle cx="729" cy="157" r="19"/><text x="729" y="162">1</text><text class="map-marker__label" x="758" y="153">Казань</text></g>
-            <g class="map-marker" data-place="sloboda" tabindex="0" role="button" aria-label="Старо-Татарская слобода"><circle cx="562" cy="228" r="19"/><text x="562" y="233">2</text><text class="map-marker__label" x="590" y="225">Слобода</text></g>
-            <g class="map-marker" data-place="sviyazhsk" tabindex="0" role="button" aria-label="Остров-град Свияжск"><circle cx="221" cy="277" r="19"/><text x="221" y="282">3</text><text class="map-marker__label" x="247" y="274">Свияжск</text></g>
-            <g class="map-marker map-bolgar" data-place="bolgar" tabindex="0" role="button" aria-label="Болгар — отдельная поездка"><circle cx="665" cy="338" r="7"/><text class="map-marker__label" x="677" y="343">Болгар</text><text x="677" y="360">отдельная ветвь UNESCO</text></g>
-            </svg>
-            <iframe class="yandex-map" id="yandex-map" title="Маршрут на Яндекс Картах" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
+          <p class="visually-hidden" id="map-desc">Интерактивная карта реальных улиц и спутниковых снимков Татарстана. Выберите остановку, чтобы показать сведения об объекте.</p>
+          <div class="map-stage" id="map-stage">
+            <div class="map-canvas" id="main-map" aria-label="Кинематографическая карта маршрута по Татарстану" aria-describedby="map-desc"></div>
+            <div class="map-unavailable" id="main-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Проверьте подключение к интернету и повторите построение. Маршрут и остановки останутся в плане.</span></div>
           </div>
-          <div class="map-panel__bottom"><span id="map-selected">Выберите точку на карте</span><span>Волга · Татарстан</span></div>
-          <div class="map-panel__actions"><p id="map-status" role="status" aria-live="polite">Загружаем маршрут на Яндекс Картах. Офлайн доступна схема.</p><a class="map-open-link" id="open-yandex-route" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть и изменить маршрут в Яндекс Картах <span aria-hidden="true">↗</span></a></div>
+          <div class="map-panel__bottom"><span id="map-selected">Казанский кремль</span><span id="map-route-stats">Маршрут загружается</span></div>
+          <div class="map-panel__actions"><p id="map-status" role="status" aria-live="polite">Загружаем настоящую карту и геометрию маршрута.</p><a class="map-open-link" id="open-map-directions" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Открыть маршрут <span aria-hidden="true">↗</span></a></div>
+          <div class="map-credits"><span>Карта: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a></span><span>Снимки: <a href="https://cloudless.eox.at/" target="_blank" rel="noopener noreferrer">Modified Copernicus Sentinel data 2018–2025, processed by EOX</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></span><span>Рельеф: © <a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener noreferrer">Mapterhorn</a></span></div>
         </div>
         <aside class="place-detail" id="place-detail" aria-live="polite">
           <div class="place-detail__image-wrap"><img id="place-image" src="assets/kazan-kremlin.jpg" alt="Казанский кремль" loading="lazy"><span class="place-detail__number" id="place-number">01</span></div>
@@ -142,8 +131,8 @@
           <div class="mini-route" aria-label="Начало и конец маршрута"><span id="mini-from">Кремль</span><i aria-hidden="true"></i><span id="mini-to">Свияжск</span><small id="plan-distance">≈ 65 км · дорога</small></div>
           <section class="plan-map" aria-label="Карта построенного маршрута">
             <div class="plan-map__head"><div><span class="plan-map__eyebrow">МАРШРУТ НА КАРТЕ</span><strong id="plan-map-summary">4 точки · 2 дня · в меру</strong></div><button type="button" id="plan-fit" class="plan-fit">Весь маршрут <span aria-hidden="true">⌖</span></button></div>
-            <div class="plan-map__stage"><iframe class="plan-yandex-map" id="plan-yandex-map" title="Построенный маршрут на Яндекс Картах" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe><div class="plan-map__fallback" id="plan-map-fallback"><span class="plan-map__fallback-mark" aria-hidden="true">↗</span><p>Карта маршрута откроется при подключении к интернету.</p></div></div>
-            <div class="plan-map__foot"><span id="plan-map-status" role="status" aria-live="polite">Маршрут будет показан на интерактивной карте.</span><a id="plan-open-yandex" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах ↗</a></div>
+            <div class="plan-map__stage" id="plan-map-stage"><div class="map-canvas" id="plan-map" aria-label="Карта собранного маршрута" aria-describedby="plan-map-status"></div><div class="map-unavailable" id="plan-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Список остановок доступен ниже.</span></div></div>
+            <div class="plan-map__foot"><span id="plan-map-status" role="status" aria-live="polite">Подготавливаем маршрут.</span><a id="plan-open-directions" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Открыть маршрут ↗</a></div>
           </section>
           <ol class="plan-timeline" id="plan-timeline"></ol>
           <div class="plan-explanation"><span class="plan-explanation__dot" aria-hidden="true"></span><p id="plan-explanation">Сочетает кремлёвский центр с островным монастырём: за два дня видно, как менялись город и речные рубежи.</p></div>
@@ -179,7 +168,8 @@
     <span class="presentation__hint">← → листать · Esc закрыть</span>
   </div>
 
-  <script src="assets/data.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="assets/data.js?v=3"></script>
+  <script src="assets/route-fallbacks.js?v=3"></script>
+  <script type="module" src="assets/app.js?v=12"></script>
 </body>
 </html>

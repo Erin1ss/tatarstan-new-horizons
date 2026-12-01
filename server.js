@@ -35,7 +35,7 @@ const globalRequestTimes = [];
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.md': 'text/plain; charset=utf-8'
+  '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.md': 'text/plain; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8'
 };
 
 function send(res, status, payload, extra = {}) {
@@ -202,7 +202,7 @@ function securityHeaders() {
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://yandex.ru https://*.yandex.ru https://yandex.com https://*.yandex.com https://yandex.eu https://*.yandex.eu; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://tiles.openfreemap.org https://tiles.maps.eox.at https://tiles.mapterhorn.com https://routing.openstreetmap.de; worker-src 'self' blob:; frame-src 'none'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
   };
 }
 
@@ -242,9 +242,11 @@ const server = http.createServer(async (req, res) => {
       if (!fs.statSync(file).isFile()) file = path.join(file, 'index.html');
     } catch { return send(res, 404, { error: 'Not found' }); }
     const content = fs.readFileSync(file);
+    const extension = path.extname(file).toLowerCase();
+    const cacheControl = ['.html', '.css', '.js', '.mjs'].includes(extension) ? 'no-cache' : 'public, max-age=3600';
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': path.basename(file) === 'index.html' ? 'no-cache' : 'public, max-age=3600',
+      'Cache-Control': cacheControl,
       'Content-Length': content.length
     });
     if (req.method === 'HEAD') return res.end();

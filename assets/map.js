@@ -1,0 +1,821 @@
+import * as maplibregl from './vendor/maplibre-gl.mjs';
+
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+const IMAGERY_URL = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg';
+const TERRAIN_TILES = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
+const EMPTY = { type: 'FeatureCollection', features: [] };
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const ease = (value) => value * value * (3 - 2 * value);
+const rad = (value) => value * Math.PI / 180;
+const deg = (value) => value * 180 / Math.PI;
+
+function metersBetween(a, b) {
+  const lat1 = rad(a[1]);
+  const lat2 = rad(b[1]);
+  const dLat = lat2 - lat1;
+  const dLon = rad(b[0] - a[0]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6_371_008.8 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function bearingBetween(a, b) {
+  const lat1 = rad(a[1]);
+  const lat2 = rad(b[1]);
+  const delta = rad(b[0] - a[0]);
+  const y = Math.sin(delta) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(delta);
+  return (deg(Math.atan2(y, x)) + 360) % 360;
+}
+
+function angleBlend(from, to, amount) {
+  const difference = ((to - from + 540) % 360) - 180;
+  return (from + difference * amount + 360) % 360;
+}
+
+function lineFeature(route) {
+  if (!route) return null;
+  const features = route.features || (route.type === 'Feature' ? [route] : []);
+  return features.find((feature) => feature.geometry?.type === 'LineString' && feature.geometry.coordinates?.length > 1) || null;
+}
+
+function pathMetrics(coordinates) {
+  const cumulative = [0];
+  for (let index = 1; index < coordinates.length; index += 1) {
+    cumulative.push(cumulative[index - 1] + metersBetween(coordinates[index - 1], coordinates[index]));
+  }
+  return { cumulative, length: cumulative.at(-1) || 0 };
+}
+
+function pointAt(metrics, coordinates, progress) {
+  const target = clamp(progress, 0, 1) * metrics.length;
+  let low = 0;
+  let high = metrics.cumulative.length - 1;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (metrics.cumulative[middle] < target) low = middle + 1;
+    else high = middle;
+  }
+  const next = Math.max(1, low);
+  const start = coordinates[next - 1];
+  const end = coordinates[next];
+  const segmentLength = metrics.cumulative[next] - metrics.cumulative[next - 1];
+  const mix = segmentLength ? (target - metrics.cumulative[next - 1]) / segmentLength : 0;
+  return [start[0] + (end[0] - start[0]) * mix, start[1] + (end[1] - start[1]) * mix];
+}
+
+function fractionAt(metrics, coordinates, target) {
+  let nearest = { distance: Infinity, fraction: 0 };
+  for (let index = 0; index < coordinates.length; index += 1) {
+    const distance = metersBetween(coordinates[index], target);
+    if (distance < nearest.distance) {
+      nearest = {
+        distance,
+        fraction: metrics.length ? metrics.cumulative[index] / metrics.length : 0
+      };
+    }
+  }
+  return nearest.fraction;
+}
+
+function boundsFor(coordinates) {
+  const bounds = coordinates.reduce((result, coordinate) => ({
+    west: Math.min(result.west, coordinate[0]),
+    south: Math.min(result.south, coordinate[1]),
+    east: Math.max(result.east, coordinate[0]),
+    north: Math.max(result.north, coordinate[1])
+  }), { west: Infinity, south: Infinity, east: -Infinity, north: -Infinity });
+  if (bounds.west === bounds.east) { bounds.west -= .006; bounds.east += .006; }
+  if (bounds.south === bounds.north) { bounds.south -= .006; bounds.north += .006; }
+  return [[bounds.west, bounds.south], [bounds.east, bounds.north]];
+}
+
+function emptyFeatureCollection() {
+  return { type: 'FeatureCollection', features: [] };
+}
+
+class CinematicCameraController {
+  constructor(owner) {
+    this.owner = owner;
+    this.map = owner.map;
+    this.frame = 0;
+    this.isPlaying = false;
+    this.isPaused = false;
+    this.startedAt = 0;
+    this.pausedTotal = 0;
+    this.pauseStartedAt = 0;
+    this.duration = 0;
+    this.lastFrameAt = 0;
+    this.isCameraUpdating = false;
+    this.heading = 0;
+    this.progress = 1;
+    this.activeStopId = '';
+    this.speed = 1;
+    this.route = null;
+    this.coordinates = [];
+    this.metrics = { cumulative: [], length: 0 };
+    this.stops = [];
+    this.stopFractions = [];
+  }
+
+  setRoute(route, stops) {
+    this.route = lineFeature(route);
+    this.coordinates = this.route?.geometry.coordinates || [];
+    this.metrics = this.coordinates.length > 1 ? pathMetrics(this.coordinates) : { cumulative: [], length: 0 };
+    this.stops = stops || [];
+    this.stopFractions = this.stops.map((stop) => ({
+      id: stop.id,
+      label: stop.name,
+      progress: fractionAt(this.metrics, this.coordinates, stop.coordinates)
+    })).sort((a, b) => a.progress - b.progress);
+    this.activeStopId = '';
+    this.setProgress(1);
+  }
+
+  moveCamera(cameraOptions) {
+    this.isCameraUpdating = true;
+    try { this.map.jumpTo(cameraOptions); }
+    finally { this.isCameraUpdating = false; }
+  }
+
+  setProgress(progress) {
+    this.progress = clamp(progress, 0, 1);
+    this.owner.updateRouteProgress(this.progress);
+    if (this.coordinates.length > 1) {
+      const current = pointAt(this.metrics, this.coordinates, this.progress);
+      this.owner.updateHead(current);
+    }
+    this.updateActiveStop(this.progress);
+  }
+
+  updateActiveStop(progress) {
+    if (!this.stopFractions.length) return;
+    let active = this.stopFractions[0];
+    for (const stop of this.stopFractions) {
+      if (stop.progress <= progress + .025) active = stop;
+      else break;
+    }
+    if (active.id === this.activeStopId) return;
+    this.activeStopId = active.id;
+    this.owner.updateCurrentStop(active);
+    if (this.isPlaying) this.owner.options.onFlyoverStop?.(active.id);
+  }
+
+  pacedProgress(timeFraction) {
+    if (!this.stopFractions.length) return ease(timeFraction);
+    const stops = [0, ...this.stopFractions.map((stop) => stop.progress), 1]
+      .filter((value, index, array) => index === 0 || value - array[index - 1] > .004);
+    if (stops.at(-1) < 1) stops.push(1);
+    const segments = [];
+    let totalWeight = 0;
+    for (let index = 1; index < stops.length; index += 1) {
+      const range = stops[index] - stops[index - 1];
+      const weight = range + (index < stops.length - 1 ? .07 : 0);
+      totalWeight += weight;
+      segments.push({ start: stops[index - 1], end: stops[index], weight });
+    }
+    let remaining = clamp(timeFraction, 0, .999999) * totalWeight;
+    for (const segment of segments) {
+      if (remaining <= segment.weight) {
+        return segment.start + (segment.end - segment.start) * ease(remaining / segment.weight);
+      }
+      remaining -= segment.weight;
+    }
+    return 1;
+  }
+
+  async start(duration = 12_000, fullScreen = false) {
+    if (this.isPlaying && this.isPaused) {
+      this.resume();
+      return;
+    }
+    if (!this.route || this.coordinates.length < 2) {
+      this.owner.setStatus('Сначала постройте маршрут с настоящей дорожной геометрией.');
+      return;
+    }
+    if (fullScreen) await this.owner.toggleFullscreen();
+    if (prefersReducedMotion() || this.owner.quality === 'compatibility') {
+      this.owner.fit({ duration: prefersReducedMotion() ? 0 : 1_000 });
+      this.owner.setStatus(prefersReducedMotion() ? 'Упрощённое движение включено настройкой уменьшения анимации.' : 'Режим совместимости: показан маршрут без наклона камеры.');
+      return;
+    }
+
+    this.cancel();
+    this.isPlaying = true;
+    this.isPaused = false;
+    this.duration = duration / this.speed;
+    this.startedAt = performance.now();
+    this.pausedTotal = 0;
+    this.lastFrameAt = this.startedAt;
+    this.heading = this.map.getBearing();
+    this.setProgress(0);
+    this.owner.setPlaybackState('playing');
+
+    const overview = this.map.cameraForBounds(boundsFor(this.coordinates), {
+      padding: this.owner.fitPadding(),
+      maxZoom: this.metrics.length > 30_000 ? 8.6 : 12.6,
+      bearing: 0,
+      pitch: 10
+    }) || {};
+    const overviewCenter = overview.center?.toArray?.() || this.coordinates[0];
+    const overviewZoom = overview.zoom || (this.metrics.length > 30_000 ? 7.4 : 11.6);
+    const followZoom = this.metrics.length > 30_000 ? 11.2 : 13.1;
+    const pitch = this.owner.cameraPitch();
+    this.owner.lastCamera = { overviewCenter, overviewZoom, followZoom, pitch };
+    this.map.stop();
+    this.moveCamera({ center: overviewCenter, zoom: overviewZoom, bearing: 0, pitch: 10 });
+    this.owner.setStatus('Путешествие началось · камера следует по реальному маршруту.');
+    this.frame = requestAnimationFrame((time) => this.render(time, { overviewCenter, overviewZoom, followZoom, pitch }));
+  }
+
+  render(now, camera) {
+    if (!this.isPlaying || this.isPaused) return;
+    const elapsed = now - this.startedAt - this.pausedTotal;
+    const phase = clamp(elapsed / this.duration, 0, 1);
+    const introEnd = .09;
+    const descentEnd = .25;
+    const orbitEnd = .32;
+    const finishStart = .88;
+    const deltaTime = Math.max(1, now - this.lastFrameAt);
+    this.lastFrameAt = now;
+
+    if (phase < introEnd) {
+      this.setProgress(0);
+      this.moveCamera({ center: camera.overviewCenter, zoom: camera.overviewZoom, bearing: 0, pitch: 10 });
+    } else if (phase < descentEnd) {
+      const t = ease((phase - introEnd) / (descentEnd - introEnd));
+      const destination = this.coordinates[0];
+      const zoom = camera.overviewZoom + (camera.followZoom + .6 - camera.overviewZoom) * t;
+      const bearing = bearingBetween(destination, this.coordinates[Math.min(5, this.coordinates.length - 1)] || destination);
+      this.heading = angleBlend(this.heading, bearing, 1 - Math.exp(-deltaTime / 460));
+      this.moveCamera({ center: [camera.overviewCenter[0] + (destination[0] - camera.overviewCenter[0]) * t, camera.overviewCenter[1] + (destination[1] - camera.overviewCenter[1]) * t], zoom, pitch: camera.pitch * t, bearing: this.heading });
+      this.setProgress(0);
+    } else if (phase < orbitEnd) {
+      const t = ease((phase - descentEnd) / (orbitEnd - descentEnd));
+      const landmark = this.coordinates[0];
+      const forward = pointAt(this.metrics, this.coordinates, .025);
+      const bearing = bearingBetween(landmark, forward);
+      this.heading = angleBlend(bearing - 21, bearing + 21, t);
+      this.moveCamera({ center: landmark, zoom: camera.followZoom + .3, pitch: camera.pitch * .9, bearing: this.heading });
+      this.setProgress(0);
+    } else if (phase < finishStart) {
+      const time = (phase - orbitEnd) / (finishStart - orbitEnd);
+      const progress = this.pacedProgress(time);
+      const lookAhead = Math.min(1, progress + (this.metrics.length > 30_000 ? .035 : .06));
+      const center = pointAt(this.metrics, this.coordinates, lookAhead);
+      const directionPoint = pointAt(this.metrics, this.coordinates, Math.min(1, progress + .018));
+      const previousPoint = pointAt(this.metrics, this.coordinates, Math.max(0, progress - .012));
+      const targetBearing = bearingBetween(previousPoint, directionPoint);
+      this.heading = angleBlend(this.heading, targetBearing, 1 - Math.exp(-deltaTime / 520));
+      const nearestStop = this.stopFractions.reduce((result, stop) => Math.min(result, Math.abs(stop.progress - progress)), 1);
+      const landmarkZoom = nearestStop < .018 ? .75 * (1 - nearestStop / .018) : 0;
+      const zoom = camera.followZoom + landmarkZoom;
+      this.moveCamera({ center, zoom, pitch: camera.pitch, bearing: this.heading });
+      this.setProgress(progress);
+    } else {
+      const t = ease((phase - finishStart) / (1 - finishStart));
+      const target = this.map.cameraForBounds(boundsFor(this.coordinates), {
+        padding: this.owner.fitPadding(),
+        maxZoom: this.metrics.length > 30_000 ? 8.4 : 12.8,
+        bearing: 0,
+        pitch: 18
+      }) || {};
+      const endCenter = target.center?.toArray?.() || this.coordinates.at(-1);
+      const last = pointAt(this.metrics, this.coordinates, 1);
+      const start = pointAt(this.metrics, this.coordinates, .97);
+      const zoom = camera.followZoom + (target.zoom - camera.followZoom) * t;
+      this.heading = angleBlend(this.heading, 0, 1 - Math.exp(-deltaTime / 600));
+      this.moveCamera({ center: [last[0] + (endCenter[0] - last[0]) * t, last[1] + (endCenter[1] - last[1]) * t], zoom, bearing: this.heading, pitch: camera.pitch + ((target.pitch ?? 18) - camera.pitch) * t });
+      this.setProgress(1);
+      if (t > .8 && this.activeStopId !== this.stopFractions.at(-1)?.id) this.updateActiveStop(1);
+    }
+
+    this.owner.updatePlaybackProgress(phase);
+    if (phase >= 1) {
+      this.finish();
+      return;
+    }
+    this.frame = requestAnimationFrame((time) => this.render(time, camera));
+  }
+
+  pause() {
+    if (!this.isPlaying || this.isPaused) return;
+    this.isPaused = true;
+    this.pauseStartedAt = performance.now();
+    cancelAnimationFrame(this.frame);
+    this.owner.setPlaybackState('paused');
+    this.owner.setStatus('Пауза · перемещайте карту или продолжите просмотр.');
+  }
+
+  resume() {
+    if (!this.isPlaying || !this.isPaused) return;
+    this.pausedTotal += performance.now() - this.pauseStartedAt;
+    this.isPaused = false;
+    this.lastFrameAt = performance.now();
+    this.owner.setPlaybackState('playing');
+    this.frame = requestAnimationFrame((time) => this.render(time, this.owner.lastCamera));
+    this.owner.setStatus('Путешествие продолжается.');
+  }
+
+  finish() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.isPlaying = false;
+    this.isPaused = false;
+    this.owner.updatePlaybackProgress(1);
+    this.owner.setPlaybackState('finished');
+    this.owner.setStatus('Весь маршрут показан · карту можно перемещать и масштабировать.');
+  }
+
+  cancel(manual = false) {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    const wasPlaying = this.isPlaying;
+    if (manual && this.route && this.coordinates.length > 1) this.setProgress(1);
+    if (wasPlaying) this.owner.setPlaybackState('idle');
+    this.isPlaying = false;
+    this.isPaused = false;
+    this.pausedTotal = 0;
+    if (manual) this.owner.setStatus('Камера передана вам · маршрут и точки остаются на карте.');
+  }
+
+  async replay(duration = 12_000) {
+    await this.start(duration, false);
+  }
+}
+
+class RouteMap {
+  constructor(options) {
+    this.options = options;
+    this.container = options.container;
+    this.fallback = options.fallback;
+    this.statusNode = options.statusNode;
+    this.map = null;
+    this.loaded = false;
+    this.failed = false;
+    this.quality = 'balanced';
+    this.automaticQuality = true;
+    this.hasSatellite = true;
+    this.activeStops = [];
+    this.routeFeature = null;
+    this.fpsFrames = 0;
+    this.fpsStartedAt = 0;
+    this.lastCamera = null;
+    this.progressElement = null;
+    this.currentStopElement = null;
+    this.playButton = null;
+    this.pauseButton = null;
+    this.skipButton = null;
+    this.layerButton = null;
+    this.fullscreenButton = null;
+    this.progressBar = null;
+    this.fallbackTimeout = 0;
+    this.controller = null;
+
+    this.createOverlay();
+    this.ready = new Promise((resolve) => { this.resolveReady = resolve; });
+    try {
+      this.map = new maplibregl.Map({
+        container: this.container,
+        style: STYLE_URL,
+        transformStyle: (_previous, next) => ({
+          ...next,
+          layers: next.layers.map((layer) => {
+            const field = layer.layout?.['text-field'];
+            if (layer.type !== 'symbol' || !field || !JSON.stringify(field).includes('name:latin')) return layer;
+            return { ...layer, layout: { ...layer.layout, 'text-field': ['coalesce', ['get', 'name:nonlatin'], ['get', 'name']] } };
+          })
+        }),
+        center: [49.106, 55.798],
+        zoom: 10.2,
+        bearing: -8,
+        pitch: 35,
+        maxPitch: 65,
+        minZoom: 5,
+        maxZoom: 18,
+        renderWorldCopies: false,
+        antialias: false,
+        cooperativeGestures: true,
+        fadeDuration: 180,
+        attributionControl: false
+      });
+      this.map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
+      this.map.addControl(new maplibregl.ScaleControl({ maxWidth: 105, unit: 'metric' }), 'bottom-left');
+      this.map.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: '<a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>' }), 'bottom-right');
+      this.controller = new CinematicCameraController(this);
+      this.bindMapEvents();
+      this.fallbackTimeout = window.setTimeout(() => {
+        if (!this.loaded) {
+          this.showFallback('Не удалось загрузить базовую карту. Проверьте сеть и обновите страницу.');
+          this.resolveReady(false);
+        }
+      }, 20_000);
+    } catch (error) {
+      const noWebGL2 = error instanceof maplibregl.GPUInitializationError;
+      this.showFallback(noWebGL2
+        ? 'Для интерактивной карты требуется WebGL 2. Список остановок и ссылки на маршрут доступны ниже.'
+        : 'Не удалось запустить карту на этом устройстве. Список остановок и ссылки на маршрут доступны ниже.');
+      this.resolveReady(false);
+    }
+  }
+
+  createOverlay() {
+    const overlay = document.createElement('div');
+    overlay.className = 'map-cinema-ui';
+    overlay.setAttribute('aria-label', 'Управление просмотром маршрута');
+    overlay.innerHTML = `
+      <div class="map-cinema-ui__head">
+        <div class="map-cinema-ui__place"><span class="map-cinema-ui__eyebrow">ПУТЕШЕСТВИЕ ПО ТАТАРСТАНУ</span><strong data-map-stop>Маршрут</strong></div>
+        <button class="map-cinema-ui__fullscreen" type="button" data-action="fullscreen" aria-label="Развернуть карту" title="Посмотреть в полноэкранном режиме">⛶</button>
+      </div>
+      <div class="map-cinema-ui__progress" role="progressbar" aria-label="Прогресс путешествия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      <div class="map-cinema-ui__controls">
+        <button class="map-cinema-ui__play" type="button" data-action="play">▶ <span>Смотреть маршрут</span></button>
+        <button class="map-cinema-ui__pause" type="button" data-action="pause" aria-label="Пауза" title="Пауза" hidden>Ⅱ</button>
+        <button class="map-cinema-ui__replay" type="button" data-action="replay" aria-label="Повторить путешествие" title="Повторить" hidden>↻</button>
+        <button class="map-cinema-ui__skip" type="button" data-action="skip" hidden>Пропустить →</button>
+        <label class="map-cinema-ui__speed"><span>Скорость</span><select data-action="speed" aria-label="Скорость путешествия"><option value="1">1×</option><option value="1.5">1,5×</option></select></label>
+        <button class="map-cinema-ui__full" type="button" data-action="full">Полный экран ↗</button>
+      </div>`;
+    this.container.append(overlay);
+    this.overlay = overlay;
+    this.currentStopElement = overlay.querySelector('[data-map-stop]');
+    this.progressElement = overlay.querySelector('.map-cinema-ui__progress');
+    this.progressBar = this.progressElement.querySelector('span');
+    this.playButton = overlay.querySelector('[data-action="play"]');
+    this.pauseButton = overlay.querySelector('[data-action="pause"]');
+    this.replayButton = overlay.querySelector('[data-action="replay"]');
+    this.skipButton = overlay.querySelector('[data-action="skip"]');
+    this.fullscreenButton = overlay.querySelector('[data-action="fullscreen"]');
+    this.layerButton = null;
+    overlay.querySelector('[data-action="play"]').addEventListener('click', () => this.controller?.start(12_000));
+    overlay.querySelector('[data-action="pause"]').addEventListener('click', () => {
+      if (this.controller?.isPaused) this.controller.resume();
+      else this.controller?.pause();
+    });
+    overlay.querySelector('[data-action="replay"]').addEventListener('click', () => this.controller?.replay(12_000));
+    overlay.querySelector('[data-action="skip"]').addEventListener('click', () => this.skip());
+    overlay.querySelector('[data-action="full"]').addEventListener('click', () => this.controller?.start(this.cinematicDuration(), true));
+    overlay.querySelector('[data-action="fullscreen"]').addEventListener('click', () => this.toggleFullscreen());
+    overlay.querySelector('[data-action="speed"]').addEventListener('change', (event) => {
+      const nextSpeed = Number(event.currentTarget.value) || 1;
+      if (this.controller) {
+        if (this.controller.isPlaying && !this.controller.isPaused) {
+          const elapsed = Math.max(0, performance.now() - this.controller.startedAt - this.controller.pausedTotal);
+          const remaining = Math.max(0, this.controller.duration - elapsed);
+          this.controller.duration = elapsed + remaining * this.controller.speed / nextSpeed;
+        }
+        this.controller.speed = nextSpeed;
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      if (!this.fullscreenTarget?.matches(':fullscreen')) this.fullscreenTarget?.classList.remove('is-fullscreen');
+      this.updateFullscreenControl();
+      window.setTimeout(() => this.map?.resize(), 80);
+    });
+  }
+
+  cinematicDuration() {
+    return clamp(21_000 + Math.max(0, this.activeStops.length - 2) * 2_500 + (this.controller?.metrics.length > 30_000 ? 4_000 : 0), 20_000, 45_000);
+  }
+
+  bindMapEvents() {
+    this.map.on('load', () => {
+      clearTimeout(this.fallbackTimeout);
+      this.loaded = true;
+      this.addLayers();
+      this.bindLayerEvents();
+      this.applyQuality(this.automaticQuality ? 'auto' : this.quality);
+      this.fallback.hidden = true;
+      this.resolveReady(true);
+      this.setStatus('Карта готова · выберите остановку или посмотрите маршрут.');
+      if (this.options.onReady) this.options.onReady(this);
+    });
+    this.map.on('error', (event) => {
+      const sourceId = event.sourceId || '';
+      const message = String(event.error?.message || '');
+      if (/satellite/.test(sourceId) || message.includes('s2cloudless')) {
+        if (this.hasSatellite) {
+          this.hasSatellite = false;
+          this.map.setLayoutProperty('satellite-layer', 'visibility', 'none');
+          this.options.onSatelliteFailure?.();
+        }
+      }
+      if (/cinematic-terrain/.test(sourceId) || message.includes('mapterhorn')) {
+        this.map.setTerrain(null);
+        this.options.onTerrainFailure?.();
+      }
+      if (!this.loaded && event.error) this.options.onMapError?.(event.error);
+    });
+    for (const eventName of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart']) {
+      this.map.on(eventName, () => {
+        if (this.controller?.isPlaying && !this.controller.isPaused && !this.controller.isCameraUpdating) this.controller.cancel(true);
+      });
+    }
+    this.map.on('render', () => this.monitorPerformance());
+  }
+
+  addLayers() {
+    const style = this.map.getStyle();
+    const beforePark = style.layers.find((layer) => layer.id === 'park')?.id || style.layers.find((layer) => layer.type === 'symbol')?.id;
+    const firstSymbol = style.layers.find((layer) => layer.type === 'symbol')?.id;
+
+    this.map.addSource('satellite', {
+      type: 'raster',
+      tiles: [IMAGERY_URL],
+      tileSize: 256,
+      minzoom: 0,
+      maxzoom: 14,
+      attribution: '<a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOxCloudless · modified Copernicus Sentinel data 2025</a>'
+    });
+    this.map.addLayer({
+      id: 'satellite-layer',
+      type: 'raster',
+      source: 'satellite',
+      paint: {
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 0, .9, 11, .9, 13, .78, 14, .48, 15, .26],
+        'raster-saturation': -.16,
+        'raster-contrast': .06,
+        'raster-fade-duration': 220
+      }
+    }, beforePark);
+
+    this.map.addSource('cinematic-terrain', {
+      type: 'raster-dem',
+      tiles: [TERRAIN_TILES],
+      tileSize: 512,
+      minzoom: 5,
+      maxzoom: 12,
+      scheme: 'xyz',
+      encoding: 'terrarium',
+      attribution: '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a>'
+    });
+    this.map.addSource('route-geometry', { type: 'geojson', data: EMPTY, lineMetrics: true, tolerance: .15 });
+    this.map.addSource('route-stops', { type: 'geojson', data: EMPTY, tolerance: .2 });
+    this.map.addSource('route-head', { type: 'geojson', data: EMPTY });
+
+    this.map.addLayer({ id: 'route-underlay', type: 'line', source: 'route-geometry', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f6efdf', 'line-width': 8, 'line-opacity': .9, 'line-blur': .15 } }, firstSymbol);
+    this.map.addLayer({ id: 'route-progress', type: 'line', source: 'route-geometry', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 4.2, 'line-opacity': .98, 'line-gradient': ['step', ['line-progress'], '#a94431', 0, 'rgba(169,68,49,0)'] } }, firstSymbol);
+
+    const fonts = style.layers.find((layer) => layer.type === 'symbol' && layer.layout?.['text-font'])?.layout['text-font'] || ['Open Sans Bold'];
+    this.map.addLayer({
+      id: 'route-stop-circles', type: 'circle', source: 'route-stops',
+      paint: {
+        'circle-radius': ['case', ['boolean', ['get', 'selected'], false], 7, 5.2],
+        'circle-color': ['case', ['boolean', ['get', 'selected'], false], '#a94431', '#f7f0e2'],
+        'circle-stroke-color': '#17382d', 'circle-stroke-width': 2,
+        'circle-opacity': .98
+      }
+    }, firstSymbol);
+    this.map.addLayer({
+      id: 'route-stop-numbers', type: 'symbol', source: 'route-stops',
+      layout: { 'text-field': ['get', 'index'], 'text-font': fonts, 'text-size': 9, 'text-allow-overlap': true, 'text-ignore-placement': true },
+      paint: { 'text-color': ['case', ['boolean', ['get', 'selected'], false], '#fff8e9', '#1d372d'], 'text-halo-color': '#f7f0e2', 'text-halo-width': .4 }
+    }, firstSymbol);
+    this.map.addLayer({
+      id: 'route-stop-labels', type: 'symbol', source: 'route-stops',
+      minzoom: 11.6,
+      layout: { 'text-field': ['get', 'label'], 'text-font': fonts, 'text-size': ['interpolate', ['linear'], ['zoom'], 11.6, 10, 15, 12], 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 12, 'text-optional': true, 'text-allow-overlap': false },
+      paint: { 'text-color': '#20392e', 'text-halo-color': '#f4eddd', 'text-halo-width': 1.2 }
+    }, firstSymbol);
+    this.map.addLayer({
+      id: 'route-head-halo', type: 'circle', source: 'route-head',
+      paint: { 'circle-radius': 10, 'circle-color': '#a94431', 'circle-opacity': .22, 'circle-blur': .15 }
+    }, firstSymbol);
+    this.map.addLayer({
+      id: 'route-head-dot', type: 'circle', source: 'route-head',
+      paint: { 'circle-radius': 4.6, 'circle-color': '#17382d', 'circle-stroke-color': '#f7f0e2', 'circle-stroke-width': 2.2 }
+    }, firstSymbol);
+
+    this.map.setLayoutProperty('satellite-layer', 'visibility', this.hasSatellite ? 'visible' : 'none');
+  }
+
+  bindLayerEvents() {
+    this.map.on('click', 'route-stop-circles', (event) => {
+      const feature = event.features?.[0];
+      if (feature?.properties?.id) this.options.onPlaceSelect?.(feature.properties.id);
+    });
+    this.map.on('click', 'route-stop-labels', (event) => {
+      const feature = event.features?.[0];
+      if (feature?.properties?.id) this.options.onPlaceSelect?.(feature.properties.id);
+    });
+    for (const layer of ['route-stop-circles', 'route-stop-labels']) {
+      this.map.on('mouseenter', layer, () => { this.map.getCanvas().style.cursor = 'pointer'; });
+      this.map.on('mouseleave', layer, () => { this.map.getCanvas().style.cursor = ''; });
+    }
+  }
+
+  async setRoute(route, stops = [], { fit = true, animate = false } = {}) {
+    const ready = await this.ready;
+    if (!ready || this.failed) return false;
+    this.controller.cancel();
+    this.activeStops = stops;
+    this.routeFeature = lineFeature(route);
+    this.controller.setRoute(route, stops);
+    const source = this.map.getSource('route-geometry');
+    source.setData(this.routeFeature ? { type: 'FeatureCollection', features: [this.routeFeature] } : emptyFeatureCollection());
+    this.setStops(stops);
+    const visible = Boolean(this.routeFeature);
+    for (const layer of ['route-underlay', 'route-progress']) this.map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
+    this.updateRouteProgress(visible ? 1 : 0);
+    if (!visible) this.map.getSource('route-head').setData(emptyFeatureCollection());
+    if (fit) this.fit({ duration: prefersReducedMotion() ? 0 : 1_000 });
+    if (animate && visible) this.controller.start(12_000);
+    return visible;
+  }
+
+  setStops(stops = []) {
+    this.activeStops = stops;
+    if (!this.loaded || !this.map.getSource('route-stops')) return;
+    const features = stops.map((stop, index) => ({
+      type: 'Feature',
+      properties: { id: stop.id, label: stop.name, index: String(index + 1), selected: stop.selected === true },
+      geometry: { type: 'Point', coordinates: stop.coordinates }
+    }));
+    this.map.getSource('route-stops').setData({ type: 'FeatureCollection', features });
+    if (this.controller) this.controller.stops = stops;
+  }
+
+  setSelectedPlace(id) {
+    if (!this.loaded) return;
+    this.setStops(this.activeStops.map((stop) => ({ ...stop, selected: stop.id === id })));
+    const active = this.activeStops.find((stop) => stop.id === id);
+    if (active && this.currentStopElement) this.currentStopElement.textContent = active.name;
+  }
+
+  setStatus(message) {
+    if (this.statusNode && message) this.statusNode.textContent = message;
+  }
+
+  showFallback(message) {
+    this.failed = true;
+    if (this.fallback) {
+      this.fallback.hidden = false;
+      const detail = this.fallback.querySelector('[data-fallback-message]');
+      if (detail) detail.textContent = message;
+      else this.fallback.querySelector('span')?.replaceChildren(document.createTextNode(message));
+    }
+    if (this.statusNode) this.statusNode.textContent = message;
+  }
+
+  fitPadding() {
+    const mobile = window.matchMedia('(max-width: 620px)').matches;
+    return mobile ? { top: 66, right: 56, bottom: 160, left: 34 } : { top: 72, right: 88, bottom: 132, left: 48 };
+  }
+
+  fit({ duration = 1_000 } = {}) {
+    if (!this.loaded) return;
+    const coordinates = this.controller?.coordinates || [];
+    if (coordinates.length < 2) return;
+    const long = this.controller.metrics.length > 30_000;
+    this.map.fitBounds(boundsFor(coordinates), {
+      padding: this.fitPadding(),
+      maxZoom: long ? 8.7 : 13.6,
+      bearing: 0,
+      pitch: this.quality === 'compatibility' ? 0 : 26,
+      duration: prefersReducedMotion() ? 0 : duration,
+      essential: false
+    });
+  }
+
+  focusPlace(stop, { manual = true } = {}) {
+    if (!this.loaded || !stop) return;
+    if (manual && this.controller?.isPlaying) this.controller.cancel(true);
+    this.setSelectedPlace(stop.id);
+    this.currentStopElement.textContent = stop.name;
+    const zoom = this.quality === 'compatibility' ? 14.2 : 14.8;
+    this.map.easeTo({ center: stop.coordinates, zoom: Math.max(this.map.getZoom(), zoom), bearing: this.map.getBearing(), pitch: this.cameraPitch(), duration: prefersReducedMotion() ? 0 : 900, essential: false });
+  }
+
+  updateRouteProgress(progress) {
+    if (!this.loaded || !this.map.getSource('route-geometry')) return;
+    const safeProgress = clamp(progress, 0, 1);
+    this.map.setPaintProperty('route-progress', 'line-gradient', [
+      'step', ['line-progress'], '#a94431', safeProgress, 'rgba(169,68,49,0)'
+    ]);
+  }
+
+  updateHead(coordinate) {
+    if (!this.loaded || !this.map.getSource('route-head')) return;
+    this.map.getSource('route-head').setData({
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: coordinate } }]
+    });
+  }
+
+  updateCurrentStop(stop) {
+    if (!stop) return;
+    this.currentStopElement.textContent = stop.label;
+    this.setSelectedPlace(stop.id);
+  }
+
+  updatePlaybackProgress(progress) {
+    const percent = Math.round(clamp(progress, 0, 1) * 100);
+    this.progressBar.style.width = `${percent}%`;
+    this.progressElement.setAttribute('aria-valuenow', String(percent));
+  }
+
+  setPlaybackState(state) {
+    this.playButton.hidden = state === 'playing' || state === 'paused';
+    this.pauseButton.hidden = state !== 'playing' && state !== 'paused';
+    this.replayButton.hidden = state !== 'finished';
+    this.skipButton.hidden = state !== 'playing' && state !== 'paused';
+    this.pauseButton.textContent = state === 'paused' ? '▶' : 'Ⅱ';
+    this.pauseButton.setAttribute('aria-label', state === 'paused' ? 'Продолжить' : 'Пауза');
+    this.pauseButton.title = state === 'paused' ? 'Продолжить' : 'Пауза';
+    if (state === 'idle') this.updatePlaybackProgress(this.controller?.progress || 0);
+  }
+
+  cameraPitch() {
+    if (this.quality === 'compatibility') return 0;
+    return this.quality === 'ultra' ? 59 : 48;
+  }
+
+  chooseAutomaticQuality() {
+    const threads = Number(navigator.hardwareConcurrency || 4);
+    const memory = Number(navigator.deviceMemory || 4);
+    const mobile = window.matchMedia('(max-width: 700px)').matches;
+    if (threads <= 2 || (mobile && memory <= 4)) return 'compatibility';
+    if (!mobile && threads >= 8 && memory >= 8) return 'ultra';
+    return 'balanced';
+  }
+
+  applyQuality(value, { preservePlayback = false } = {}) {
+    if (!this.loaded) return;
+    this.automaticQuality = value === 'auto';
+    const quality = value === 'auto' ? this.chooseAutomaticQuality() : value;
+    this.quality = ['ultra', 'balanced', 'compatibility'].includes(quality) ? quality : 'balanced';
+    const terrain = this.quality !== 'compatibility';
+    const exaggeration = this.quality === 'ultra' ? 1.04 : .82;
+    if (terrain) {
+      try { this.map.setTerrain({ source: 'cinematic-terrain', exaggeration }); }
+      catch { this.map.setTerrain(null); }
+    } else this.map.setTerrain(null);
+
+    const buildingLayer = this.map.getLayer('building-3d');
+    if (buildingLayer) this.map.setLayoutProperty('building-3d', 'visibility', this.quality === 'compatibility' ? 'none' : 'visible');
+    if (this.controller?.isPlaying && !preservePlayback) this.controller.cancel(true);
+  }
+
+  monitorPerformance() {
+    if (!this.loaded || !this.automaticQuality || this.quality !== 'ultra' || this.reducedAutomatically) return;
+    this.fpsFrames += 1;
+    const now = performance.now();
+    if (!this.fpsStartedAt) this.fpsStartedAt = now;
+    if (now - this.fpsStartedAt < 2_500) return;
+    const fps = this.fpsFrames * 1000 / (now - this.fpsStartedAt);
+    this.fpsFrames = 0;
+    this.fpsStartedAt = now;
+    if (fps < 22) {
+      this.reducedAutomatically = true;
+      this.applyQuality('balanced', { preservePlayback: true });
+      this.automaticQuality = true;
+    }
+  }
+
+  setLayerVisible(visible) {
+    this.hasSatellite = Boolean(visible);
+    if (!this.loaded) return;
+    this.map.setLayoutProperty('satellite-layer', 'visibility', visible ? 'visible' : 'none');
+  }
+
+  async toggleFullscreen() {
+    const target = this.options.fullscreenTarget || this.container;
+    this.fullscreenTarget = target;
+    try {
+      if (document.fullscreenElement === target) {
+        await document.exitFullscreen();
+      } else if (target.requestFullscreen) {
+        await target.requestFullscreen();
+      } else {
+        target.classList.toggle('is-fullscreen');
+      }
+    } catch {
+      target.classList.toggle('is-fullscreen');
+    }
+    this.updateFullscreenControl();
+    window.setTimeout(() => this.map?.resize(), 80);
+  }
+
+  updateFullscreenControl() {
+    const target = this.fullscreenTarget || this.options.fullscreenTarget || this.container;
+    const active = document.fullscreenElement === target || target.classList.contains('is-fullscreen');
+    this.fullscreenButton.textContent = active ? '×' : '⛶';
+    this.fullscreenButton.setAttribute('aria-label', active ? 'Выйти из полноэкранного режима' : 'Развернуть карту');
+    this.fullscreenButton.title = active ? 'Выйти из полного экрана' : 'Полный экран';
+  }
+
+  skip() {
+    if (!this.controller?.isPlaying) return;
+    this.controller.setProgress(1);
+    this.fit({ duration: 1_100 });
+    this.controller.finish();
+  }
+}
+
+export function createRouteMap(options) {
+  return new RouteMap(options);
+}
+
+export const MAP_SOURCES = Object.freeze({ STYLE_URL, IMAGERY_URL, TERRAIN_TILES });
