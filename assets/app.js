@@ -498,7 +498,7 @@
 
   async function initializeMaps() {
     try {
-      routeModule = await import('./map.js?v=16');
+      routeModule = await import('./map.js?v=17');
       const createRouteMap = routeModule.createRouteMap;
       const sharedOptions = {
         onPlaceSelect: id => setPlace(id),

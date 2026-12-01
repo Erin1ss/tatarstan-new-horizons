@@ -418,9 +418,20 @@ class RouteMap {
                 paint: {
                   ...layer.paint,
                   'fill-extrusion-base': ['to-number', ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0], 0],
-                  'fill-extrusion-height': ['*', ['to-number', ['coalesce', ['get', 'render_height'], ['get', 'height'], 8], 8], 1.22],
+                  'fill-extrusion-height': ['to-number', ['coalesce', ['get', 'render_height'], ['get', 'height'], 0], 0],
                   'fill-extrusion-color': '#beb9af',
-                  'fill-extrusion-opacity': 0.64
+                  'fill-extrusion-opacity': 0.76,
+                  'fill-extrusion-vertical-gradient': true
+                }
+              };
+            }
+            if (layer.id === 'water' && layer.type === 'fill') {
+              return {
+                ...layer,
+                paint: {
+                  ...layer.paint,
+                  'fill-color': '#71847a',
+                  'fill-outline-color': '#71847a'
                 }
               };
             }
@@ -436,10 +447,12 @@ class RouteMap {
         maxPitch: 60,
         minZoom: 5,
         maxZoom: 18,
+        cancelPendingTileRequestsWhileZooming: false,
+        maxTileCacheZoomLevels: window.matchMedia('(max-width: 700px)').matches ? 6 : 9,
         renderWorldCopies: false,
         antialias: this.container.id === 'main-map',
         cooperativeGestures: true,
-        fadeDuration: 180,
+        fadeDuration: 260,
         attributionControl: false
       });
       this.map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
@@ -540,13 +553,6 @@ class RouteMap {
     this.map.on('error', (event) => {
       const sourceId = event.sourceId || '';
       const message = String(event.error?.message || '');
-      if (/satellite/.test(sourceId) || message.includes('s2cloudless')) {
-        if (this.hasSatellite) {
-          this.hasSatellite = false;
-          this.map.setLayoutProperty('satellite-layer', 'visibility', 'none');
-          this.options.onSatelliteFailure?.();
-        }
-      }
       if (/cinematic-terrain/.test(sourceId) || message.includes('mapterhorn')) {
         this.map.setTerrain(null);
         this.options.onTerrainFailure?.();
@@ -584,7 +590,7 @@ class RouteMap {
         'raster-saturation': 0,
         'raster-contrast': 0,
         'raster-resampling': 'linear',
-        'raster-fade-duration': 120
+        'raster-fade-duration': 220
       }
     }, beforeBuilding);
 
@@ -821,7 +827,7 @@ class RouteMap {
     const buildingLayer = this.map.getLayer('building-3d');
     if (buildingLayer) {
       this.map.setLayoutProperty('building-3d', 'visibility', this.quality === 'compatibility' ? 'none' : 'visible');
-      this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', this.hasSatellite ? .64 : .94);
+      this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', this.hasSatellite ? .76 : .94);
     }
     if (this.controller?.isPlaying && !preservePlayback) this.controller.cancel(true);
   }
@@ -847,7 +853,7 @@ class RouteMap {
     if (!this.loaded) return;
     this.map.setLayoutProperty('satellite-layer', 'visibility', visible ? 'visible' : 'none');
     if (this.map.getLayer('building-3d')) {
-      this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', visible ? .64 : .94);
+      this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', visible ? .76 : .94);
     }
   }
 

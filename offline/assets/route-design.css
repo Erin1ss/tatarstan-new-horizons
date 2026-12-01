@@ -94,8 +94,9 @@
   color: var(--ink); border-radius: 8px; cursor: default;
 }
 #route button.stop__body { cursor: pointer; }
-#route button.stop__body:hover { background: #eff0e5; }
-#route .stop__body.is-active { background: #e9eee2; }
+#route button.stop__body:hover { background: #f5f3eb; }
+#route .stop__body.is-active { background: transparent; }
+#route .stop__body.is-active strong { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 1px; text-underline-offset: 5px; }
 #route .stop__body strong { margin: 0 0 5px; font: 500 clamp(19px, 1.6vw, 24px)/1.16 var(--serif); }
 #route .stop__body span { max-width: none; color: var(--route-muted); font: 400 14px/1.42 var(--sans); }
 #route .stop--pause .stop__body strong, #route .stop--transfer .stop__body strong { font: 600 14px/1.4 var(--sans); }
