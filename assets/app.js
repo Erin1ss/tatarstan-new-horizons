@@ -311,7 +311,7 @@
         body.setAttribute('aria-label', `${stop.time}. ${place.name}. Показать на карте`);
       }
       const heading = document.createElement('strong');
-      heading.textContent = place ? place.shortName : stop.kind === 'pause' ? 'Обед и переезд' : 'Дорога';
+      heading.textContent = place ? place.shortName : stop.title || (stop.kind === 'pause' ? 'Обед и переезд' : 'Дорога');
       const text = document.createElement('span');
       text.textContent = stop.note;
       body.append(heading, text);

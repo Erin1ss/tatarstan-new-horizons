@@ -11,6 +11,7 @@
   let lastPace = 'balanced';
   let liveAI = false;
   let routeMode = 'foot';
+  const dayModes = { 1: 'foot', 2: 'car' };
   let planRouteMode = 'car';
   let currentRouteIds = [];
   let primaryMap = null;
@@ -255,6 +256,8 @@
   function renderDay(day) {
     activeDay = Number(day) === 2 ? 2 : 1;
     const route = data.itinerary[activeDay];
+    routeMode = dayModes[activeDay];
+    $('#route-mode').value = routeMode;
     $('#day-label').textContent = route.label;
     $('#day-duration').textContent = route.distance;
     $$('.day-switch__tab').forEach(tab => {
@@ -277,13 +280,15 @@
       line.className = 'stop__line';
       line.setAttribute('aria-hidden', 'true');
       row.append(line);
-      const body = document.createElement('button');
-      body.type = 'button';
+      const body = document.createElement(place ? 'button' : 'div');
+      if (place) body.type = 'button';
       body.className = 'stop__body';
-      body.setAttribute('aria-label', place ? `${stop.time}. ${place.name}. Показать на карте` : `${stop.time}. ${stop.note}`);
-      if (place) body.dataset.stopId = place.id;
+      if (place) {
+        body.setAttribute('aria-label', `${stop.time}. ${place.name}. Показать на карте`);
+        body.dataset.stopId = place.id;
+      }
       const heading = document.createElement('strong');
-      heading.textContent = place ? place.shortName : stop.kind === 'pause' ? 'Обед и переезд' : 'Дорога';
+      heading.textContent = place ? place.shortName : stop.title || (stop.kind === 'pause' ? 'Обед и переезд' : 'Дорога');
       const text = document.createElement('span');
       text.textContent = stop.note;
       body.append(heading, text);
@@ -601,6 +606,7 @@
   $$('.day-switch__tab').forEach(tab => tab.addEventListener('click', () => renderDay(tab.dataset.day)));
   $('#route-mode').addEventListener('change', event => {
     routeMode = event.currentTarget.value;
+    dayModes[activeDay] = routeMode;
     updateLiveRoute(currentRouteIds, activeDay, { fit: true });
   });
   $$('input[name="transport"]').forEach(input => input.addEventListener('change', event => {

@@ -29,7 +29,7 @@
         { time: '09:00', end: '10:15', placeId: 'transfer-sviyazhsk', kind: 'transfer', note: 'Около 65 км в одну сторону; время зависит от транспорта и условий.' },
         { time: '10:15', end: '11:30', placeId: 'sviyazhsk', kind: 'place', note: 'Войдите в островной город со стороны старой площади.' },
         { time: '11:30', end: '13:00', placeId: 'monastery', kind: 'place', note: 'Осмотрите ансамбль и уточните правила посещения интерьеров.' },
-        { time: '13:00', end: '15:00', placeId: 'sviyazhsk', kind: 'place', note: 'Оставьте время на музеи, обед и прогулку у воды.' },
+        { time: '13:00', end: '15:00', placeId: 'free-time-sviyazhsk', kind: 'pause', title: 'Обед, музеи и прогулка', note: 'Оставьте время на обед, музеи и прогулку у воды.' },
         { time: '15:00', end: '16:15', placeId: 'transfer-return', kind: 'transfer', note: 'Возвращение в Казань. Сверьте расписание транспорта.' }
       ]
     }

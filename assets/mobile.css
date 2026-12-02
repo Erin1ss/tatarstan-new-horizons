@@ -34,6 +34,7 @@
   #route .map-tools__display { justify-content:space-between }
   #route .map-tools :is(select,button,summary), .plan-fit, .map-cinema-ui button, .map-cinema-ui__speed select { min-height:44px }
   .map-cinema-ui__controls { flex-wrap:wrap; max-width:100%; gap:4px }
+  .map-cinema-ui__transit { display:none }
   .map-cinema-ui__controls button { min-height:44px }
   .map-cinema-ui button, .map-cinema-ui__speed select {font-size:13px}
   .map-canvas .maplibregl-ctrl-group button { width:40px!important; height:40px!important }
