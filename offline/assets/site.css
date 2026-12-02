@@ -504,3 +504,25 @@ body.presentation-open { overflow: hidden; }
   margin-bottom: 12px;
   background: url("tulip-border.svg") no-repeat center / contain;
 }
+
+@media (min-width: 1100px) {
+  .interlude__veil::before,
+  .interlude__veil::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 144px;
+    height: 16px;
+    background: url("tulip-border.svg") repeat-x center / 72px 16px;
+    opacity: .84;
+    pointer-events: none;
+  }
+  .interlude__veil::before {
+    left: 12px;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .interlude__veil::after {
+    right: 12px;
+    transform: translate(50%, -50%) rotate(-90deg);
+  }
+}
