@@ -333,7 +333,7 @@ body.presentation-open { overflow: hidden; }
   .primary-nav a:nth-child(4) { display: none; }
   .presentation-button { width: 38px; min-height: 38px; justify-content: center; padding: 7px; }
   .presentation-button span { display: none; }
-  .hero { min-height: 790px; height: auto; display: flex; flex-direction: column; padding-top: 62px; }
+  .hero { min-height: 790px; height: auto; display: flex; flex-direction: column; padding-top: 0; }
   .hero__image-wrap { min-height: 48vh; height: 48vh; }
   .hero__copy { min-height: 355px; padding: 36px 26px 55px; }
   .hero__edition { margin-bottom: 12px; font-size: 9px; }
