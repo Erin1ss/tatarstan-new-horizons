@@ -159,5 +159,5 @@
     }
   });
 
-  window.TNH_ROUTE_ORIGIN = Object.freeze({ get: () => origin ? { ...origin } : null });
+  window.TNH_ROUTE_ORIGIN = Object.freeze({ get: () => origin ? { ...origin } : null, set: setOrigin, clear: clearOrigin });
 })();

@@ -1,13 +1,16 @@
-// This itinerary has matching, bundled driving geometry in day-2-car.geojson.
-export const islandPlan = {
-  stopIds: ['kremlin', 'sviyazhsk', 'monastery'],
-  explanation: 'Первый день — Казанский кремль. На второй день выезжайте в Свияжск и осмотрите Успенский монастырь.'
-};
+const walkGeometry = window.TNH_ROUTE_GEOJSON['embankment-walk'];
+const walkPoints = walkGeometry.features[0].geometry.coordinates;
+const [lon,lat] = walkPoints[0];
+const walkOrigin = {label:'Начало прогулки у Казанки',lon,lat,source:'embankment-walk'};
+export function savedWalk(ids,mode,origin) {
+  return mode==='foot' && ids.length===1 && ids[0]==='embankment' &&
+    origin?.lon===lon && origin?.lat===lat ? walkGeometry : null;
+}
 
 const $ = selector => document.querySelector(selector);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const smooth = t => t*t*(3-2*t);
-const names = ['Знакомство', 'Остров-град', 'Настройка поездки', 'Дорога', 'Два дня пути', 'Свободный просмотр'];
+const names = ['Знакомство', 'Остров-град', 'Настройка поездки', 'Дорога', 'Прогулка у Казанки', 'Свободный просмотр'];
 
 function animate(signal, duration, draw) {
   return new Promise((resolve, reject) => {
@@ -54,9 +57,13 @@ export function installPresentation(app) {
   }
   function capture() {
     return { data:app.capture(), inputs:[...form.elements].map(e=>[e.value,e.checked]),
-      details:$('.planner-options').open, status:$('#planner-status').textContent, y:scrollY };
+      origin:window.TNH_ROUTE_ORIGIN.get(), details:$('.planner-options').open, status:$('#planner-status').textContent, y:scrollY };
   }
   function restore(state) {
+    const picker=window.TNH_ROUTE_ORIGIN;
+    if (JSON.stringify(picker.get())!==JSON.stringify(state.origin)) {
+      if (state.origin) picker.set(state.origin); else picker.clear();
+    }
     app.restore(state.data);
     [...form.elements].forEach((el,i)=>{
       if (el.type==='checkbox' || el.type==='radio') el.checked=state.inputs[i][1];
@@ -113,7 +120,7 @@ export function installPresentation(app) {
   }
   function showPlate() {
     plate=document.createElement('figure');plate.className='demo-road';
-    plate.innerHTML='<div><img src="assets/presentation-volga.webp" alt=""><img src="assets/presentation-road.svg" alt="Автомобильная дорога от Казани до Свияжска и обратно"></div><figcaption>Казань — Свияжск · сохранённый участок<br><small>Esri · Vantor · Earthstar Geographics · GIS User Community · © OpenStreetMap</small></figcaption>';
+    plate.innerHTML='<div><img src="assets/presentation-embankment.webp" alt=""><object type="image/svg+xml" data="assets/presentation-walk.svg" aria-label="Пешеходный маршрут к берегу Казанки" tabindex="-1"></object></div><figcaption>К берегу Казанки · 324 м пешком<br><small>Esri · Vantor · Earthstar Geographics · GIS User Community · © OpenStreetMap</small></figcaption>';
     $('#plan-map-stage').append(plate);
   }
   async function perform(i,signal) {
@@ -126,16 +133,21 @@ export function installPresentation(app) {
       await click('#stop-list [data-stop-id="monastery"]',signal);
       hideCursor(); await frameElement($('#place-detail'),signal);
     } else if(i===2) {
-      await frameElement($('#planner'),signal,true);
-      for(const input of form.querySelectorAll('[name=exclude]:checked,[name=mustVisit]:checked')) input.click();
-      await aim('#trip-days',signal,el=>{el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));});
-      for(const [name,value] of [['area','nearby'],['interest','unesco'],['pace','relaxed'],['transport','car']]) {
-        const input=form.querySelector('[name="'+name+'"][value="'+value+'"]');
-        await aim(input,signal,el=>{if(!el.checked)el.click();});
+      const initial=['kremlin','sviyazhsk','embankment'];
+      for(const field of form.querySelectorAll('[name=mustVisit],[name=exclude]')) {
+        field.checked=field.name==='mustVisit' && initial.includes(field.value);
       }
-      if(!$('.planner-options').open) await click('.planner-options summary',signal);
-      for(const id of islandPlan.stopIds) await click('[name=mustVisit][value="'+id+'"]',signal);
-      await click('.planner-options summary',signal); hideCursor();
+      $('.planner-options').open=true;
+      const selection=form.querySelector('[name=mustVisit]').closest('fieldset');
+      await frameElement(selection,signal);
+      await animate(signal,reduced()?0:650,()=>{});
+      for(const id of ['kremlin','sviyazhsk']) await click('[name=mustVisit][value="'+id+'"]',signal);
+      await aim('[name=mustVisit][value=embankment]',signal);
+      await aim('#trip-days',signal,el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));});
+      await click('[name=area][value=city]',signal);
+      await click('[name=transport][value=pedestrian]',signal);
+      await aim('#origin-query',signal,()=>window.TNH_ROUTE_ORIGIN.set(walkOrigin));
+      hideCursor(); await frameElement(selection,signal);
     } else if(i===3) {
       await click('.planner-submit',signal); hideCursor();
       await frameElement($('#plan-map-stage'),signal);
@@ -148,16 +160,16 @@ export function installPresentation(app) {
         !app.map().failed && app.map().map.areTilesLoaded(),2200);
       if(ready) {
         const controller=app.map().controller;
-        controller.startExcerpt();
-        await until(signal,()=>!controller.isPlaying,4800);
+        controller.startWalk();
+        await until(signal,()=>!controller.isPlaying,7600);
       } else {
         showPlate();
         const view=plate.firstElementChild;
-        await animate(signal,reduced()?0:2600,t=>{view.style.transform='scale('+(1+.045*(1-t))+') translateX('+(-.8*(1-t))+'%)';});
+        await animate(signal,reduced()?0:6600,t=>{view.style.transform='scale('+(1+.025*(1-t))+') translateX('+(-.8*(1-t))+'%)';});
       }
     } else if(i===4) {
       await frameElement($('#plan-timeline'),signal);
-      const stop=$('#plan-timeline [data-stop-id="monastery"]') || $('#plan-timeline [data-stop-id]');
+      const stop=$('#plan-timeline [data-stop-id="embankment"]') || $('#plan-timeline [data-stop-id]');
       await click(stop,signal);
       hideCursor(); await frameElement($('#plan-timeline'),signal);
     }
@@ -230,7 +242,7 @@ export function installPresentation(app) {
       if(cmd){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)command(cmd);}
     },{capture:true,signal});
     window.addEventListener('pagehide',exit,{once:true,signal});
-    for (const asset of ['presentation-volga.webp','presentation-road.svg']) { const img=new Image(); img.src=new URL(asset,import.meta.url); }
+    for (const asset of ['presentation-embankment.webp','presentation-walk.svg']) { const img=new Image(); img.src=new URL(asset,import.meta.url); }
     checkpoints=[capture()];busy=false;hud.focus({preventScroll:true});go(0);
   }
   trigger.addEventListener('click',start);

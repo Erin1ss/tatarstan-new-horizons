@@ -1,0 +1,78 @@
+{
+  "type": "FeatureCollection",
+  "name": "embankment-walk",
+  "metadata": {
+    "provider": "OSRM via FOSSGIS routing.openstreetmap.de",
+    "data": "© OpenStreetMap contributors",
+    "generatedAt": "2026-12-01T09:19:39.403Z",
+    "mode": "foot",
+    "stopIds": [
+      "embankment"
+    ],
+    "distanceMeters": 324,
+    "durationSeconds": 240,
+    "snappedWaypoints": [
+      {
+        "location": [
+          49.113533,
+          55.802715
+        ]
+      },
+      {
+        "location": [
+          49.117562,
+          55.804061
+        ]
+      }
+    ]
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "mode": "foot"
+      },
+      "geometry": {
+        "coordinates": [
+          [
+            49.113533,
+            55.802715
+          ],
+          [
+            49.114658,
+            55.802996
+          ],
+          [
+            49.114919,
+            55.803061
+          ],
+          [
+            49.11525,
+            55.803145
+          ],
+          [
+            49.116644,
+            55.803496
+          ],
+          [
+            49.116537,
+            55.803634
+          ],
+          [
+            49.11643,
+            55.803773
+          ],
+          [
+            49.116862,
+            55.803883
+          ],
+          [
+            49.117562,
+            55.804061
+          ]
+        ],
+        "type": "LineString"
+      }
+    }
+  ]
+}
