@@ -26,9 +26,10 @@ img { display: block; max-width: 100%; }
 .skip-link:focus { transform: translateY(0); }
 
 .masthead { position: absolute; z-index: 20; top: 0; left: 0; width: 100%; height: 82px; padding: 0 clamp(22px, 4.8vw, 76px); display: flex; align-items: center; justify-content: space-between; gap: 30px; border-bottom: 1px solid var(--rule); background: rgba(238, 231, 216, .88); backdrop-filter: blur(8px); }
-.wordmark { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-family: var(--serif); font-size: 17px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-.wordmark small { display: block; margin-top: 2px; font-family: var(--sans); font-size: 9px; font-weight: 600; letter-spacing: .22em; }
-.wordmark__seal { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-family: var(--serif); font-size: 19px; }
+.wordmark { display: inline-flex; flex: 0 0 auto; align-items: center; text-decoration: none; }
+.wordmark__crop { position: relative; display: block; width: clamp(176px, 18vw, 254px); height: 54px; overflow: hidden; flex: 0 0 auto; }
+.wordmark__crop--footer { width: 232px; height: 48px; }
+.wordmark__image { display: block; width: 120%; max-width: none; height: 100%; margin-left: -10%; object-fit: cover; object-position: center 55%; mix-blend-mode: multiply; }
 .primary-nav { display: flex; align-items: center; gap: clamp(18px, 3vw, 46px); }
 .primary-nav a { position: relative; padding: 9px 0; color: #34443a; font-size: 13px; text-decoration: none; }
 .primary-nav a::after { position: absolute; right: 0; bottom: 3px; left: 0; height: 1px; background: var(--red); content: ""; transform: scaleX(0); transform-origin: left; transition: transform var(--motion); }
@@ -272,9 +273,7 @@ html[data-design="classic"] #copy-plan.is-copying::after { content: 'Копир�
 .branch-note a { min-height: 36px; display: inline-flex; align-items: center; color: var(--red); font-size: 10px; font-weight: 600; text-underline-offset: 3px; }
 
 .site-footer { min-height: 162px; display: grid; grid-template-columns: 1fr minmax(300px, 1.25fr) auto; align-items: center; gap: 38px; padding: 28px max(24px, calc((100vw - var(--measure)) / 2)); border-top: 1px solid var(--ink); background: var(--paper-deep); }
-.footer-brand { display: flex; align-items: center; gap: 13px; }
-.footer-brand p { margin: 0; font-family: var(--serif); font-size: 16px; }
-.footer-brand small { color: var(--ink-soft); font-family: var(--sans); font-size: 9px; }
+.footer-brand { display: flex; align-items: center; gap: 0; }
 .footer-sources { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 18px; }
 .footer-sources p { max-width: 320px; margin: 0; color: var(--ink-soft); font-size: 10px; }
 .footer-sources a, .back-top { color: var(--ink); font-size: 10px; text-decoration-thickness: 1px; text-underline-offset: 3px; white-space: nowrap; }
@@ -327,9 +326,8 @@ body.presentation-open { overflow: hidden; }
 @media (max-width: 760px) {
   html { scroll-padding-top: 62px; }
   .masthead { height: 62px; gap: 10px; padding: 0 15px; }
-  .wordmark { gap: 7px; font-size: 12px; }
-  .wordmark small { font-size: 7px; letter-spacing: .16em; }
-  .wordmark__seal { width: 29px; height: 29px; font-size: 16px; }
+  .wordmark__crop { width: clamp(164px, 52vw, 205px); height: 44px; }
+  .wordmark__crop--footer { width: 206px; height: 43px; }
   .primary-nav { max-width: 52vw; gap: 14px; overflow-x: auto; scrollbar-width: none; }
   .primary-nav::-webkit-scrollbar { display: none; }
   .primary-nav a { font-size: 10px; white-space: nowrap; }
