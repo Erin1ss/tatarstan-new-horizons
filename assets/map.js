@@ -209,43 +209,6 @@ class CinematicCameraController {
     return 1;
   }
 
-  startWalk() {
-    this.cancel();
-    if (!this.route || !this.metrics.length) return;
-    const first = this.coordinates[0], last = this.coordinates.at(-1);
-    const camera = { zoom: 15.4, pitch: Math.min(42, this.owner.cameraPitch()), bearing: bearingBetween(first,last) };
-    this.map.stop();
-    this.moveCamera({ ...camera, center: first }, 0, true);
-    this.setProgress(0);
-    if (prefersReducedMotion()) {
-      this.owner.fit({duration:0});
-      this.setProgress(1);
-      return;
-    }
-
-    this.isPlaying = true;
-    this.owner.setCinematicDetails(true);
-    this.owner.setPlaybackState('playing');
-    this.owner.setStatus('Прогулка к берегу Казанки.');
-    const began = performance.now();
-    let previous = began;
-    const follow = now => {
-      if (!this.isPlaying) return;
-      const t = clamp((now - began) / 6600, 0, 1);
-      const progress = t - .36 * Math.sin(2*Math.PI*t)/(2*Math.PI);
-      this.setProgress(progress);
-      this.moveCamera({ ...camera, center: pointAt(this.metrics, this.coordinates, progress) }, now - previous);
-      this.owner.updatePlaybackProgress(t);
-      previous = now;
-      if (t < 1) this.frame = requestAnimationFrame(follow);
-      else {
-        this.finish();
-        this.moveCamera({ ...camera, center:last }, 0, true);
-      }
-    };
-    this.frame = requestAnimationFrame(follow);
-  }
-
   async start(duration = null, fullScreen = false) {
     if (this.isPlaying && this.isPaused) {
       this.resume();

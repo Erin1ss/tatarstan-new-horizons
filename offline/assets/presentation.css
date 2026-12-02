@@ -12,7 +12,8 @@
 [data-demo-target] { outline:2px solid #a85838; outline-offset:3px }
 [data-demo-target="press"] { outline-offset:1px }
 .demo-road { position:absolute; inset:0; z-index:8; overflow:hidden; background:#24382e; margin:0 }
-.demo-road div { position:absolute; inset:0; }
+.demo-road div { position:absolute; inset:0; overflow:hidden; }
+.demo-road div::before { content:""; position:absolute; inset:-24px; background:url("presentation-gymnasium.webp") center/cover; filter:blur(24px) brightness(.65); transform:scale(1.05); }
 .demo-road img,.demo-road object { position:absolute; width:100%; height:100%; object-fit:contain; }
 .demo-road figcaption { position:absolute; left:8px; bottom:6px; background:#183328ed; color:white; padding:3px 7px; font:12px/1.3 var(--sans) }
 .demo-road small { font-size:10px }

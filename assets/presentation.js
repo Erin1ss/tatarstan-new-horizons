@@ -1,16 +1,23 @@
-const walkGeometry = window.TNH_ROUTE_GEOJSON['embankment-walk'];
-const walkPoints = walkGeometry.features[0].geometry.coordinates;
-const [lon,lat] = walkPoints[0];
-const walkOrigin = {label:'Начало прогулки у Казанки',lon,lat,source:'embankment-walk'};
-export function savedWalk(ids,mode,origin) {
-  return mode==='foot' && ids.length===1 && ids[0]==='embankment' &&
-    origin?.lon===lon && origin?.lat===lat ? walkGeometry : null;
+const schoolGeometry = window.TNH_ROUTE_GEOJSON['gymnasium-122-to-embankment'];
+const [schoolLon,schoolLat] = schoolGeometry.metadata.snappedWaypoints[0].location;
+const schoolOrigin = {
+  label:'Гимназия № 122 · ул. Восстания, 80',
+  lon:schoolLon,lat:schoolLat,source:'presentation'
+};
+export const schoolPlan = {
+  stopIds:['embankment'],
+  explanation:'Поездка начинается у гимназии № 122 и заканчивается на набережной Казанки.'
+};
+export function savedPresentationRoute(ids,mode,origin) {
+  return mode==='car' && ids.length===1 && ids[0]==='embankment' &&
+    origin?.source==='presentation' && origin.lon===schoolLon && origin.lat===schoolLat
+    ? schoolGeometry : null;
 }
 
 const $ = selector => document.querySelector(selector);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const smooth = t => t*t*(3-2*t);
-const names = ['Знакомство', 'Остров-град', 'Настройка поездки', 'Дорога', 'Прогулка у Казанки', 'Свободный просмотр'];
+const names = ['Знакомство', 'Остров-град', 'Настройка поездки', 'Путь от гимназии № 122', 'Поездка по Казани', 'Свободный просмотр'];
 
 function animate(signal, duration, draw) {
   return new Promise((resolve, reject) => {
@@ -120,7 +127,7 @@ export function installPresentation(app) {
   }
   function showPlate() {
     plate=document.createElement('figure');plate.className='demo-road';
-    plate.innerHTML='<div><img src="assets/presentation-embankment.webp" alt=""><object type="image/svg+xml" data="assets/presentation-walk.svg" aria-label="Пешеходный маршрут к берегу Казанки" tabindex="-1"></object></div><figcaption>К берегу Казанки · 324 м пешком<br><small>Esri · Vantor · Earthstar Geographics · GIS User Community · © OpenStreetMap</small></figcaption>';
+    plate.innerHTML='<div><img src="assets/presentation-gymnasium.webp" alt=""><object type="image/svg+xml" data="assets/presentation-gymnasium-route.svg" aria-label="Автомобильный маршрут от Гимназии № 122 до набережной Казанки" tabindex="-1"></object></div><figcaption>Гимназия № 122 — набережная Казанки · 8,5 км<br><small>Esri · Vantor · Earthstar Geographics · GIS User Community · маршрут © OpenStreetMap</small></figcaption>';
     $('#plan-map-stage').append(plate);
   }
   async function perform(i,signal) {
@@ -145,8 +152,12 @@ export function installPresentation(app) {
       await aim('[name=mustVisit][value=embankment]',signal);
       await aim('#trip-days',signal,el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));});
       await click('[name=area][value=city]',signal);
-      await click('[name=transport][value=pedestrian]',signal);
-      await aim('#origin-query',signal,()=>window.TNH_ROUTE_ORIGIN.set(walkOrigin));
+      await click('[name=transport][value=car]',signal);
+      await aim('#origin-query',signal,el=>{
+        el.value='Гимназия № 122 · ул. Восстания, 80';
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        window.TNH_ROUTE_ORIGIN.set(schoolOrigin);
+      });
       hideCursor(); await frameElement(selection,signal);
     } else if(i===3) {
       await click('.planner-submit',signal); hideCursor();
@@ -160,12 +171,12 @@ export function installPresentation(app) {
         !app.map().failed && app.map().map.areTilesLoaded(),2200);
       if(ready) {
         const controller=app.map().controller;
-        controller.startWalk();
-        await until(signal,()=>!controller.isPlaying,7600);
+        controller.start(12000);
+        await until(signal,()=>!controller.isPlaying,13200);
       } else {
         showPlate();
         const view=plate.firstElementChild;
-        await animate(signal,reduced()?0:6600,t=>{view.style.transform='scale('+(1+.025*(1-t))+') translateX('+(-.8*(1-t))+'%)';});
+        await animate(signal,reduced()?0:12000,t=>{view.style.transform='scale('+(1+.025*(1-t))+') translateX('+(-.8*(1-t))+'%)';});
       }
     } else if(i===4) {
       await frameElement($('#plan-timeline'),signal);
@@ -242,7 +253,7 @@ export function installPresentation(app) {
       if(cmd){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)command(cmd);}
     },{capture:true,signal});
     window.addEventListener('pagehide',exit,{once:true,signal});
-    for (const asset of ['presentation-embankment.webp','presentation-walk.svg']) { const img=new Image(); img.src=new URL(asset,import.meta.url); }
+    for (const asset of ['presentation-gymnasium.webp','presentation-gymnasium-route.svg']) { const img=new Image(); img.src=new URL(asset,import.meta.url); }
     checkpoints=[capture()];busy=false;hud.focus({preventScroll:true});go(0);
   }
   trigger.addEventListener('click',start);

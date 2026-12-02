@@ -1,4 +1,4 @@
-import { installPresentation, savedWalk } from './presentation.js?v=3';
+import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=5';
 (function () {
   'use strict';
   const data = window.TNH_DATA;
@@ -100,7 +100,7 @@ import { installPresentation, savedWalk } from './presentation.js?v=3';
       button.closest('.plan-stop').classList.toggle('is-active', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
-    if (focus) planMap?.focusPlace({ id, name: place.name, coordinates: savedWalk(lastPlan,planRouteMode,window.TNH_ROUTE_ORIGIN?.get())?.features[0].geometry.coordinates.at(-1) || [place.lon, place.lat] });
+    if (focus) planMap?.focusPlace({ id, name: place.name, coordinates: savedPresentationRoute(lastPlan,planRouteMode,window.TNH_ROUTE_ORIGIN?.get())?.features[0].geometry.coordinates.at(-1) || [place.lon, place.lat] });
     else planMap?.setSelectedPlace(id);
   }
 
@@ -155,15 +155,15 @@ import { installPresentation, savedWalk } from './presentation.js?v=3';
   }
 
   function stopsForMap(ids, selected = selectedPlace, origin = null) {
-    const walk = savedWalk(ids, planRouteMode, origin);
+    const saved = savedPresentationRoute(ids, planRouteMode, origin);
     const stops = ids.map(id => places[id]).filter(Boolean).map(place => ({
       id: place.id,
       name: place.shortName || place.name,
-      coordinates: walk ? walk.features[0].geometry.coordinates.at(-1) : [place.lon, place.lat],
+      coordinates: saved ? saved.features[0].geometry.coordinates.at(-1) : [place.lon, place.lat],
       selected: origin ? false : place.id === selected
     }));
     return origin
-      ? [{ id: 'plan-origin', name: origin.label.slice(0, 44), coordinates: [origin.lon, origin.lat], selected: true }, ...stops]
+      ? [{ id: 'plan-origin', name: origin.label.slice(0, 44), coordinates: saved ? saved.metadata.snappedWaypoints[0].location : [origin.lon, origin.lat], selected: true }, ...stops]
       : stops;
   }
 
@@ -179,9 +179,10 @@ import { installPresentation, savedWalk } from './presentation.js?v=3';
 
   function yandexDirectionsUrl(ids, mode = routeMode, origin = null) {
     const routePoints = planRoutingIds(ids, origin).map(id => places[id]).filter(Boolean);
-    const walk = savedWalk(ids, mode, origin);
-    if (walk) {
-      const [lon,lat]=walk.features[0].geometry.coordinates.at(-1);
+    const saved = savedPresentationRoute(ids, mode, origin);
+    if (saved) {
+      const snapped=saved.metadata.snappedWaypoints.at(-1).location;
+      const [lon,lat]=snapped;
       routePoints[0]={lon,lat};
     }
     if (origin) routePoints.unshift(origin);
@@ -258,8 +259,8 @@ import { installPresentation, savedWalk } from './presentation.js?v=3';
 
   async function getRouteGeometry(ids, mode, origin = null) {
     const routeIds = planRoutingIds(ids, origin);
-    const walk = savedWalk(routeIds, mode, origin);
-    if (walk) return {geometry:walk, metadata:walk.metadata, isStatic:true};
+    const saved = savedPresentationRoute(routeIds, mode, origin);
+    if (saved) return {geometry:saved, metadata:saved.metadata, isStatic:true};
     const staticName = origin ? '' : routeStaticKey(routeIds, mode);
     if (staticName) {
       const geometry = window.TNH_ROUTE_GEOJSON[staticName];
@@ -658,7 +659,7 @@ import { installPresentation, savedWalk } from './presentation.js?v=3';
 
   async function initializeMaps() {
     try {
-      routeModule = await import('./map.js?v=25');
+      routeModule = await import('./map.js?v=26');
       const createRouteMap = routeModule.createRouteMap;
       const sharedOptions = {
         onPlaceSelect: id => setPlace(id),
@@ -748,17 +749,21 @@ import { installPresentation, savedWalk } from './presentation.js?v=3';
     button.querySelector('span').textContent = 'Подбираем…';
     $('#planner-status').textContent = 'Подбираем места для поездки…';
     const signal = demo.signal;
-    const exactWalk = signal && savedWalk(params.mustVisit, params.transport==='pedestrian' ? 'foot' : '', window.TNH_ROUTE_ORIGIN.get());
-    const remote = exactWalk ? null : await routeRequest(params, signal);
+    const savedRoute = signal && savedPresentationRoute(
+      params.mustVisit,
+      params.transport === 'pedestrian' ? 'foot' : params.transport === 'public' ? 'transit' : 'car',
+      window.TNH_ROUTE_ORIGIN.get()
+    );
+    const remote = savedRoute ? null : await routeRequest(params, signal);
     if (signal?.aborted) {
       if ($('#planner-status').textContent === 'Подбираем места для поездки…') $('#planner-status').textContent = '';
       button.disabled = false;
       button.querySelector('span').textContent = 'Собрать маршрут';
       return;
     }
-    const plan = { ...(remote || (exactWalk ? {stopIds:params.mustVisit, explanation:'Короткая прогулка к берегу Казанки по пешеходной дорожке.'} : pickLocalRoute(params))), days: params.days, pace: params.pace, transport: params.transport, area: params.area };
+    const plan = { ...(remote || (savedRoute ? schoolPlan : pickLocalRoute(params))), days: params.days, pace: params.pace, transport: params.transport, area: params.area };
     renderPlan(plan, true);
-    if (exactWalk) $('#planner-status').textContent = 'Маршрут к берегу Казанки · 324 м пешком';
+    if (savedRoute) $('#planner-status').textContent = 'Готовый автомобильный маршрут от Гимназии № 122';
     if (!signal && matchMedia('(max-width: 860px)').matches) {
       $('#plan-title').focus({ preventScroll: true });
       scrollToId('plan-result');
