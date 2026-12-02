@@ -86,7 +86,7 @@
             <div class="map-canvas" id="main-map" aria-label="Кинематографическая карта маршрута по Татарстану" aria-describedby="map-desc"></div>
             <div class="map-unavailable" id="main-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Проверьте подключение к интернету и повторите построение. Маршрут и остановки останутся в плане.</span></div>
           </div>
-          <div class="map-panel__bottom"><a href="#place-detail" title="Перейти к описанию места"><span id="map-selected">Казанский кремль</span> <span aria-hidden="true">↓</span></a><span id="map-route-stats">Маршрут загружается</span></div>
+          <div class="map-panel__bottom"><a href="#place-detail" title="Перейти к описанию места"><span id="map-selected">Казанский кремль</span> <span aria-hidden="true">↓</span></a><span id="map-route-stats">Маршрут загружается</span><a class="map-directions-link" id="open-map-directions" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах ↗</a></div>
           <p class="visually-hidden" id="map-status" role="status" aria-live="polite">Загружаем настоящую карту и геометрию маршрута.</p>
         </div>
         <aside class="place-detail" id="place-detail" tabindex="-1" aria-labelledby="place-title">
@@ -158,7 +158,7 @@
               <div class="mini-route" aria-label="Начало и конец маршрута"><span id="mini-from">Кремль</span><i aria-hidden="true"></i><span id="mini-to">Свияжск</span><small id="plan-distance">≈ 65 км · дорога</small></div>
               <button type="button" id="plan-fit" class="plan-fit">Весь маршрут <span aria-hidden="true">⌖</span></button>
             </div>
-            <div class="plan-map__foot"><span id="plan-map-status" role="status" aria-live="polite">Подготавливаем маршрут.</span><a id="plan-open-directions" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Открыть маршрут ↗</a></div>
+            <div class="plan-map__foot"><span id="plan-map-status" role="status" aria-live="polite">Подготавливаем маршрут.</span><a id="plan-open-directions" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах ↗</a></div>
           </section>
           <ol class="plan-timeline" id="plan-timeline"></ol>
           <div class="plan-explanation"><span class="plan-explanation__dot" aria-hidden="true"></span><p id="plan-explanation">Сочетает кремлёвский центр с островным монастырём: за два дня видно, как менялись город и речные рубежи.</p></div>
@@ -271,7 +271,7 @@
             <div class="map-canvas" id="main-map" aria-label="Кинематографическая карта маршрута по Татарстану" aria-describedby="map-desc"></div>
             <div class="map-unavailable" id="main-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Проверьте подключение к интернету и повторите построение. Маршрут и остановки останутся в плане.</span></div>
           </div>
-          <div class="map-panel__bottom"><span id="map-selected">Казанский кремль</span><span id="map-route-stats">Маршрут загружается</span></div>
+          <div class="map-panel__bottom"><span id="map-selected">Казанский кремль</span><span id="map-route-stats">Маршрут загружается</span><a class="map-directions-link" id="open-map-directions" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах ↗</a></div>
           <p class="visually-hidden" id="map-status" role="status" aria-live="polite">Загружаем настоящую карту и геометрию маршрута.</p>
         </div>
         <aside class="place-detail" id="place-detail" aria-live="polite">
@@ -335,7 +335,7 @@
           <section class="plan-map" aria-label="Карта построенного маршрута">
             <div class="plan-map__head"><div><span class="plan-map__eyebrow">МАРШРУТ НА КАРТЕ</span><strong id="plan-map-summary">4 точки · 2 дня · в меру</strong></div><button type="button" id="plan-fit" class="plan-fit">Весь маршрут <span aria-hidden="true">⌖</span></button></div>
             <div class="plan-map__stage" id="plan-map-stage"><div class="map-canvas" id="plan-map" aria-label="Карта собранного маршрута" aria-describedby="plan-map-status"></div><div class="map-unavailable" id="plan-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Список остановок доступен ниже.</span></div></div>
-            <div class="plan-map__foot"><span id="plan-map-status" role="status" aria-live="polite">Подготавливаем маршрут.</span><a id="plan-open-directions" href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Открыть маршрут ↗</a></div>
+            <div class="plan-map__foot"><span id="plan-map-status" role="status" aria-live="polite">Подготавливаем маршрут.</span><a id="plan-open-directions" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах ↗</a></div>
           </section>
           <ol class="plan-timeline" id="plan-timeline"></ol>
           <div class="plan-explanation"><span class="plan-explanation__dot" aria-hidden="true"></span><p id="plan-explanation">Сочетает кремлёвский центр с островным монастырём: за два дня видно, как менялись город и речные рубежи.</p></div>
@@ -375,6 +375,6 @@
   <script src="assets/data.js?v=6"></script>
   <script src="assets/route-fallbacks.js?v=4"></script>
   <script src="assets/route-origin.js?v=2"></script>
-  <script type="module" src="assets/design-app.js?v=7"></script>
+  <script type="module" src="assets/design-app.js?v=8"></script>
 </body>
 </html>

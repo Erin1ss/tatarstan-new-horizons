@@ -148,6 +148,7 @@
 #route .map-panel__bottom { min-height: 48px; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--route-border); color: var(--route-muted); font-size: 14px; }
 #route .map-panel__bottom a { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; color: var(--ink); font-size: 13px; text-decoration: none; }
 #route .map-panel__bottom a:hover { text-decoration: underline; }
+#route .map-panel__bottom .map-directions-link { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
 #route .map-panel__bottom #map-selected { font: 500 18px/1.18 var(--serif); }
 #route .map-panel__actions { min-height: 44px; padding: 3px 18px; border: 0; }
 #route .map-panel__actions p { font: 400 12px/1.45 var(--sans); }

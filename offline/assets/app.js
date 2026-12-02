@@ -172,29 +172,27 @@
   }
 
   function transitDirectionsUrl(ids, origin = null) {
+    return yandexDirectionsUrl(ids, 'transit', origin);
+  }
+
+  function yandexDirectionsUrl(ids, mode = routeMode, origin = null) {
     const routePoints = planRoutingIds(ids, origin).map(id => places[id]).filter(Boolean);
     if (origin) routePoints.unshift(origin);
     const page = new URL('https://yandex.ru/maps/');
     page.searchParams.set('mode', 'routes');
     page.searchParams.set('rtext', routePoints.map(place => `${place.lat},${place.lon}`).join('~'));
-    page.searchParams.set('rtt', 'mt');
+    page.searchParams.set('rtt', mode === 'transit' ? 'mt' : mode === 'foot' ? 'pd' : 'auto');
     return page.toString();
   }
 
   function directionsUrl(ids, mode = routeMode, origin = null) {
-    if (mode === 'transit') return transitDirectionsUrl(ids, origin);
-    const routePoints = planRoutingIds(ids, origin).map(id => places[id]).filter(Boolean);
-    if (origin) routePoints.unshift(origin);
-    const page = new URL('https://www.openstreetmap.org/directions');
-    page.searchParams.set('engine', `fossgis_osrm_${mode === 'foot' ? 'foot' : 'car'}`);
-    page.searchParams.set('route', routePoints.map(place => `${place.lat},${place.lon}`).join(';'));
-    return page.toString();
+    return yandexDirectionsUrl(ids, mode, origin);
   }
 
   function setDirectionsLink(link, ids, mode = routeMode, origin = null) {
     if (!link) return;
     link.href = directionsUrl(ids, mode, origin);
-    link.textContent = mode === 'transit' ? 'Общественный транспорт ↗' : 'Открыть в OpenStreetMap ↗';
+    link.textContent = 'Открыть в Яндекс Картах ↗';
   }
 
   function formatDistance(meters) {
