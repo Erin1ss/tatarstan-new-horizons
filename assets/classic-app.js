@@ -264,7 +264,6 @@
     currentRouteIds = routingIds(ids);
     const externalLink = $('#open-map-directions');
     setDirectionsLink(externalLink, currentRouteIds);
-    $('#map-provider').textContent = 'MAPLIBRE · OSM · COPERNICUS';
     if (!primaryMap) return;
     const stops = stopsForMap(currentRouteIds);
     if (routeMode === 'transit') {
@@ -280,16 +279,14 @@
       if (!shown) throw new Error('Route could not be displayed');
       const metadata = result.metadata || {};
       $('#map-route-stats').textContent = `${formatDistance(metadata.distanceMeters)} · ${formatDuration(metadata.durationSeconds)}`;
-      $('#map-status').textContent = result.isStatic
-        ? 'Проверенная геометрия маршрута из OSM сохранена и готова к просмотру.'
-        : 'Маршрут рассчитан по OpenStreetMap · FOSSGIS OSRM.';
+      $('#map-status').textContent = 'Время в пути указано без остановок.';
       if (routeMode === 'foot' && metadata.distanceMeters > 15_000) {
         $('#map-status').textContent = 'Пеший путь построен по дорожной сети, но он длиннее 15 км. Для переезда в Свияжск выберите автомобиль или общественный транспорт.';
       }
     } catch {
       await primaryMap.setRoute(null, stops, { fit: false });
       $('#map-route-stats').textContent = 'Нет линии · остановки сохранены';
-      $('#map-status').textContent = 'Не удалось получить дорожную геометрию. Показаны только точки; откройте ссылку или повторите построение.';
+      $('#map-status').textContent = 'Не удалось проложить путь. Откройте остановки в Яндекс Картах.';
     }
   }
 
@@ -318,9 +315,7 @@
       if (!shown) throw new Error('Route could not be displayed');
       const metadata = result.metadata || {};
       $('#plan-distance').textContent = `${formatDistance(metadata.distanceMeters)} · ${planRouteMode === 'foot' ? 'пешком' : 'на машине'}`;
-      $('#plan-map-status').textContent = result.isStatic
-        ? `Маршрут из локального GeoJSON · ${formatDistance(metadata.distanceMeters)}.`
-        : `Маршрут рассчитан по OSM · ${formatDistance(metadata.distanceMeters)}.`;
+      $('#plan-map-status').textContent = `В пути около ${formatDuration(metadata.durationSeconds)}, без остановок.`;
       if (planRouteMode === 'foot' && metadata.distanceMeters > 15_000) {
         $('#plan-map-status').textContent = `Пеший маршрут длиннее 15 км (${formatDistance(metadata.distanceMeters)}) · для переезда за город выберите автомобиль или общественный транспорт.`;
       }
@@ -484,12 +479,8 @@
     lastPlanArea = ['city', 'nearby', 'region'].includes(plan.area) ? plan.area : 'nearby';
     lastPace = paceLabels[plan.pace] ? plan.pace : 'balanced';
     $('#plan-title').textContent = ids.map(id => places[id].city).filter((city, i, all) => all.indexOf(city) === i).join(' · ');
-    $('#plan-explanation').textContent = safeText(plan.explanation, 'Объекты выбраны из проверенной локальной базы.');
-    const groqMode = plan.mode === 'groq';
-    $('#mode-stamp').textContent = groqMode ? 'GROQ · ИИ-ПОДБОР' : 'ЛОКАЛЬНЫЙ ПОДБОР';
-    $('#planner-status').textContent = groqMode
-      ? 'Groq предложил порядок из локальной базы объектов.'
-      : location.protocol === 'file:' ? 'Локальный подбор · карта откроется через npm start' : 'Локальный подбор · маршрут проверяется по дорожной сети';
+    $('#plan-explanation').textContent = safeText(plan.explanation, 'Остановки перечислены в порядке посещения.');
+    $('#planner-status').textContent = updateMap ? 'Маршрут готов.' : '';
     const transport = ['car', 'public', 'pedestrian'].includes(plan.transport) ? plan.transport : 'car';
     planRouteMode = transport === 'public' ? 'transit' : transport === 'pedestrian' ? 'foot' : 'car';
     const transportInput = $(`input[name="transport"][value="${transport}"]`);
@@ -633,7 +624,7 @@
 
   async function initializeMaps() {
     try {
-      routeModule = await import('./map.js?v=22');
+      routeModule = await import('./map.js?v=23');
       const createRouteMap = routeModule.createRouteMap;
       const sharedOptions = {
         onPlaceSelect: id => setPlace(id),
@@ -671,9 +662,7 @@
       primaryMap.setSelectedPlace(selectedPlace);
       planMap?.setSelectedPlace(selectedPlace);
     } catch {
-      const message = location.protocol === 'file:'
-        ? 'Для живой карты откройте проект через npm start. Локальный подбор и список остановок работают без сервера.'
-        : 'Не удалось запустить интерактивную карту. Остановки и маршрут по ссылке остаются доступны.';
+      const message = 'Не удалось запустить интерактивную карту. Остановки и маршрут по ссылке остаются доступны.';
       for (const fallback of [$('#main-map-fallback'), $('#plan-map-fallback')]) {
         fallback.hidden = false;
         fallback.querySelector('span').textContent = message;
@@ -716,10 +705,9 @@
     const button = $('.planner-submit');
     button.disabled = true;
     button.querySelector('span').textContent = 'Подбираем…';
-    $('#planner-status').textContent = 'Сверяем предпочтения с объектами из базы.';
+    $('#planner-status').textContent = 'Подбираем места для поездки…';
     const remote = await routeRequest(params);
     const plan = { ...(remote || pickLocalRoute(params)), days: params.days, pace: params.pace, transport: params.transport, area: params.area };
-    if (!remote && liveAI) $('#planner-status').textContent = 'Groq недоступен · показан локальный подбор';
     renderPlan(plan, true);
     if (window.matchMedia('(max-width: 860px)').matches) window.setTimeout(() => scrollToId('plan-result'), 50);
     button.disabled = false;
@@ -831,7 +819,7 @@
     { kicker: 'Сцена 1 · замысел', title: 'Две стороны одной Волги', copy: 'Двухдневный путь между историческим центром Казани и островом-градом Свияжском.', link: '#top' },
     { kicker: 'Сцена 2 · маршрут', title: 'От города к острову', copy: 'Первый день — кремль, татарская слобода и Казанка. Второй — дорога к острову и монастырский ансамбль.', link: '#route' },
     { kicker: 'Сцена 3 · география', title: 'Реки задают путь', copy: 'Свияжск расположен у слияния Волги, Свияги и Щуки. Положение острова объясняет его историческую роль.', link: '#map' },
-    { kicker: 'Сцена 4 · искусственный интеллект', title: 'Подбор с проверкой', copy: 'Алгоритм использует локальный каталог. Groq может предложить порядок посещения только из известных точек — без выдуманных объектов.', link: '#planner' },
+    { kicker: 'Сцена 4 · ваш маршрут', title: 'Куда отправитесь вы?', copy: 'Выберите места, которые хотите увидеть, и начальную точку. Готовый путь можно открыть в Яндекс Картах.', link: '#planner' },
     { kicker: 'Сцена 5 · итог', title: 'Один берег — разные эпохи', copy: 'Маршрут показывает не только памятники, но и то, как речные пути связывали город, остров и культуры региона.', link: '#notes' }
   ];
   let sceneIndex = 0;
@@ -873,7 +861,6 @@
   if (hasRouteApi()) {
     fetch(routeApiUrl('/api/status')).then(response => response.ok ? response.json() : null).then(status => {
       liveAI = Boolean(status?.groqConfigured);
-      if (liveAI) $('#planner-status').textContent = 'Groq настроен · при сбое сработает локальный подбор';
     }).catch(() => {});
   }
 })();

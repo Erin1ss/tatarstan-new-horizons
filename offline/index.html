@@ -87,7 +87,7 @@
             <div class="map-unavailable" id="main-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Проверьте подключение к интернету и повторите построение. Маршрут и остановки останутся в плане.</span></div>
           </div>
           <div class="map-panel__bottom"><a href="#place-detail" title="Перейти к описанию места"><span id="map-selected">Казанский кремль</span> <span aria-hidden="true">↓</span></a><span id="map-route-stats">Маршрут загружается</span><a class="map-directions-link" id="open-map-directions" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах ↗</a></div>
-          <p class="visually-hidden" id="map-status" role="status" aria-live="polite">Загружаем настоящую карту и геометрию маршрута.</p>
+          <p class="visually-hidden" id="map-status" role="status" aria-live="polite">Загружаем карту…</p>
         </div>
         <aside class="place-detail" id="place-detail" tabindex="-1" aria-labelledby="place-title">
           <div class="place-detail__image-wrap"><img id="place-image" src="assets/kazan-kremlin.jpg" alt="Казанский кремль" loading="lazy"></div>
@@ -146,7 +146,7 @@
           <label class="form-group form-group--text" for="extra">Что учесть? <span>по желанию</span><input id="extra" name="extra" type="text" maxlength="140" placeholder="Например, меньше ходить" autocomplete="off"></label>
           </details>
           <button class="button button--dark planner-submit" type="submit"><span>Собрать маршрут</span><span aria-hidden="true">↗</span></button>
-          <p class="planner-status" id="planner-status" aria-live="polite">Подбор работает без интернета · карта онлайн</p>
+          <p class="planner-status" id="planner-status" aria-live="polite"></p>
         </form>
         <div class="plan-result" id="plan-result" aria-live="polite">
           <a class="plan-edit-link" href="#planner-form">← Изменить параметры</a>
@@ -162,7 +162,7 @@
           </section>
           <ol class="plan-timeline" id="plan-timeline"></ol>
           <div class="plan-explanation"><span class="plan-explanation__dot" aria-hidden="true"></span><p id="plan-explanation">Сочетает кремлёвский центр с островным монастырём: за два дня видно, как менялись город и речные рубежи.</p></div>
-          <div class="plan-footer"><span class="mode-stamp" id="mode-stamp">ЛОКАЛЬНЫЙ ПОДБОР</span><span>Переезды и расписания требуют проверки</span></div>
+          <div class="plan-footer"><span>Переезды и расписания требуют проверки</span></div>
         </div>
       </div>
     </section>
@@ -173,14 +173,14 @@
         <div class="method-line"><strong>Посещение</strong><p>В карточке места есть ссылка на источник. Уточните у музея часы работы и стоимость билета.</p></div>
         <div class="method-line"><strong>Дорога</strong><p>Карта показывает расстояние по дорогам. Время в пути зависит от транспорта и остановок.</p></div>
         <div class="method-line"><strong>Расписание</strong><p>Время в плане ориентировочное. Для поездки за город проверьте у перевозчика и обратный рейс.</p></div>
-        <a class="button button--outline" href="https://github.com/Erin1ss/tatarstan-new-horizons/blob/main/SOURCES.md" target="_blank" rel="noopener noreferrer">Открыть источники ↗</a>
+        <a class="button button--outline" href="assets/sources.html" target="_blank" rel="noopener noreferrer">Открыть источники ↗</a>
       </div>
       <figure class="branch-note"><img src="assets/bolgar.jpg" alt="Белая мечеть в Болгаре" loading="lazy"><figcaption><span>Другой маршрут · ЮНЕСКО</span><strong>Болгар</strong><p>Для поездки в Болгар выделите отдельный день. На территории исторического комплекса сохранились памятники средневекового города.</p><a href="https://whc.unesco.org/en/list/981/" target="_blank" rel="noopener noreferrer">О комплексе ЮНЕСКО ↗</a></figcaption></figure>
     </section>
 
     <footer class="site-footer" id="sources">
       <div class="footer-brand"><img class="wordmark__image wordmark__image--footer" src="assets/brand-wordmark-light.svg" alt="Татарстан — новые горизонты" width="1200" height="230"></div>
-      <div class="footer-sources"><p>Факты сверены с официальными страницами UNESCO, музеев и туристических объектов. Режим, доступность и стоимость могут меняться.</p><a href="https://github.com/Erin1ss/tatarstan-new-horizons/blob/main/SOURCES.md" target="_blank" rel="noopener noreferrer">Источники проекта ↗</a><a href="https://github.com/Erin1ss/tatarstan-new-horizons/blob/main/DESIGN_RESEARCH.md" target="_blank" rel="noopener noreferrer">Дизайн-исследование ↗</a></div>
+      <div class="footer-sources"><p>Факты сверены с официальными страницами UNESCO, музеев и туристических объектов. Режим, доступность и стоимость могут меняться.</p><a href="assets/sources.html" target="_blank" rel="noopener noreferrer">Источники проекта ↗</a></div>
       <button class="back-top" type="button" id="back-top">Наверх ↑</button>
     </footer>
   </main>
@@ -249,7 +249,7 @@
           <p class="itinerary__footnote">Время условное. Режим работы и стоимость посещения уточняйте перед поездкой.</p>
         </div>
         <div class="map-panel" id="map" aria-label="Интерактивная карта маршрута">
-          <div class="map-panel__top"><span class="map-emblem-title"><img class="map-zilant" src="assets/zilant.svg" width="54" height="43" alt="Зилант">Карта пути</span><span id="map-provider">ЗАГРУЖАЕМ КАРТУ</span></div>
+          <div class="map-panel__top"><span class="map-emblem-title"><img class="map-zilant" src="assets/zilant.svg" width="54" height="43" alt="Зилант">Карта пути</span></div>
           <div class="map-tools" aria-label="Настройки карты и маршрута">
             <label for="route-mode">Путь</label>
             <select id="route-mode" aria-label="Способ передвижения">
@@ -260,8 +260,8 @@
             <label for="map-quality">Режим</label>
             <select id="map-quality" aria-label="Качество карты">
               <option value="auto">Авто</option>
-              <option value="ultra">Cinematic Ultra</option>
-              <option value="balanced">Cinematic Balanced</option>
+              <option value="ultra">Максимальное</option>
+              <option value="balanced">Сбалансированное</option>
               <option value="compatibility">Совместимость</option>
             </select>
             <button type="button" class="map-layer-toggle" id="map-layer-toggle" aria-pressed="true">Спутник</button>
@@ -272,7 +272,7 @@
             <div class="map-unavailable" id="main-map-fallback" hidden><strong>Карта временно недоступна</strong><span>Проверьте подключение к интернету и повторите построение. Маршрут и остановки останутся в плане.</span></div>
           </div>
           <div class="map-panel__bottom"><span id="map-selected">Казанский кремль</span><span id="map-route-stats">Маршрут загружается</span><a class="map-directions-link" id="open-map-directions" href="https://yandex.ru/maps/?mode=routes" target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах ↗</a></div>
-          <p class="visually-hidden" id="map-status" role="status" aria-live="polite">Загружаем настоящую карту и геометрию маршрута.</p>
+          <p class="visually-hidden" id="map-status" role="status" aria-live="polite">Загружаем карту…</p>
         </div>
         <aside class="place-detail" id="place-detail" aria-live="polite">
           <div class="place-detail__image-wrap"><img id="place-image" src="assets/kazan-kremlin.jpg" alt="Казанский кремль" loading="lazy"><span class="place-detail__number" id="place-number">01</span></div>
@@ -289,7 +289,7 @@
     </section>
 
     <section class="planner-section scene" id="planner" aria-labelledby="planner-title">
-      <div class="section-heading section-heading--planner"><p class="section-index">Эксперимент · локальная база + Groq</p><h2 id="planner-title">Соберите свой путь</h2><p class="section-intro">Выберите, что вам интересно. Объекты уже проверены по источникам.</p></div>
+      <div class="section-heading section-heading--planner"><h2 id="planner-title">Соберите свой путь</h2><p class="section-intro">Выберите, что вам интересно. Объекты уже проверены по источникам.</p></div>
       <div class="planner-layout">
         <form class="planner-form" id="planner-form">
           <fieldset class="form-group origin-picker"><legend>Откуда начать?</legend>
@@ -326,7 +326,7 @@
           </div></fieldset>
           <label class="form-group form-group--text" for="extra">Что учесть? <span>по желанию</span><input id="extra" name="extra" type="text" maxlength="140" placeholder="Например, больше времени у воды" autocomplete="off"></label></details>
           <button class="button button--dark planner-submit" type="submit"><span>Собрать маршрут</span><span aria-hidden="true">↗</span></button>
-          <p class="planner-status" id="planner-status" aria-live="polite">Подбор работает без интернета · карта онлайн</p>
+          <p class="planner-status" id="planner-status" aria-live="polite"></p>
         </form>
         <div class="plan-result" id="plan-result" aria-live="polite">
           <div class="plan-result__head"><div><p class="section-index">Вариант для знакомства</p><h3 id="plan-title">Казань · Свияжск</h3></div><button class="icon-button" id="copy-plan" type="button" aria-label="Скопировать маршрут" title="Скопировать маршрут"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M16 8V5H4v13h4"/></svg></button></div>
@@ -339,7 +339,7 @@
           </section>
           <ol class="plan-timeline" id="plan-timeline"></ol>
           <div class="plan-explanation"><span class="plan-explanation__dot" aria-hidden="true"></span><p id="plan-explanation">Сочетает кремлёвский центр с островным монастырём: за два дня видно, как менялись город и речные рубежи.</p></div>
-          <div class="plan-footer"><span class="mode-stamp" id="mode-stamp">ЛОКАЛЬНЫЙ ПОДБОР</span><span>Переезды и расписания требуют проверки</span></div>
+          <div class="plan-footer"><span>Переезды и расписания требуют проверки</span></div>
         </div>
       </div>
     </section>
@@ -347,8 +347,8 @@
     <section class="notes-section scene" id="notes" aria-labelledby="notes-title">
       <div class="notes-heading"><p class="section-index">Как собран маршрут</p><h2 id="notes-title">География<br>живого берега</h2></div>
       <div class="notes-content"><p class="notes-lead">Это не список достопримечательностей, а разрез по Волге: от многослойного города к монастырскому острову у слияния рек.</p>
-        <div class="method-line"><span>01</span><p>Объекты выбраны из локального перечня и связаны одной темой — путями, встречами и границами.</p></div>
-        <div class="method-line"><span>02</span><p>Алгоритм предлагает последовательность из известных объектов. Groq может менять подбор, но не добавляет места и факты.</p></div>
+        <div class="method-line"><span>01</span><p>Начните с Казанского кремля и пройдите через Старо-Татарскую слободу к берегу Казанки.</p></div>
+        <div class="method-line"><span>02</span><p>Для поездки в Свияжск заранее проверьте время обратного рейса.</p></div>
         <div class="method-line"><span>03</span><p>Расстояния и расписания ориентировочные. Перед поездкой сверяйте их с музеями и перевозчиком.</p></div>
         <a class="button button--outline" href="#sources">Источники и метод</a>
       </div>
@@ -357,7 +357,7 @@
 
     <footer class="site-footer" id="sources">
       <div class="footer-brand"><img class="wordmark__image wordmark__image--footer" src="assets/brand-wordmark.svg?v=6" alt="Татарстан — новые горизонты" width="1200" height="230"></div>
-      <div class="footer-sources"><p>Факты сверены с официальными страницами UNESCO, музеев и туристических объектов. Режим, доступность и стоимость могут меняться.</p><a href="https://github.com/Erin1ss/tatarstan-new-horizons/blob/main/SOURCES.md" target="_blank" rel="noopener noreferrer">Источники проекта ↗</a><a href="https://github.com/Erin1ss/tatarstan-new-horizons/blob/main/DESIGN_RESEARCH.md" target="_blank" rel="noopener noreferrer">Дизайн-исследование ↗</a></div>
+      <div class="footer-sources"><p>Факты сверены с официальными страницами UNESCO, музеев и туристических объектов. Режим, доступность и стоимость могут меняться.</p><a href="assets/sources.html" target="_blank" rel="noopener noreferrer">Источники проекта ↗</a></div>
       <button class="back-top" type="button" id="back-top">Наверх ↑</button>
     </footer>
   </main>
@@ -375,6 +375,6 @@
   <script src="assets/data.js?v=6"></script>
   <script src="assets/route-fallbacks.js?v=4"></script>
   <script src="assets/route-origin.js?v=2"></script>
-  <script type="module" src="assets/design-app.js?v=8"></script>
+  <script type="module" src="assets/design-app.js?v=9"></script>
 </body>
 </html>

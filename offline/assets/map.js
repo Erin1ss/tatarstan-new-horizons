@@ -215,7 +215,7 @@ class CinematicCameraController {
       return;
     }
     if (!this.route || this.coordinates.length < 2) {
-      this.owner.setStatus('Сначала постройте маршрут с настоящей дорожной геометрией.');
+      this.owner.setStatus('Сначала выберите маршрут для просмотра.');
       return;
     }
     if (fullScreen) await this.owner.toggleFullscreen();
@@ -499,7 +499,7 @@ class RouteMap {
     } catch (error) {
       const noWebGL2 = error instanceof maplibregl.GPUInitializationError;
       this.showFallback(noWebGL2
-        ? 'Для интерактивной карты требуется WebGL 2. Список остановок и ссылки на маршрут доступны ниже.'
+        ? 'Этот браузер не смог открыть карту. Маршрут доступен по ссылке в Яндекс Картах.'
         : 'Не удалось запустить карту на этом устройстве. Список остановок и ссылки на маршрут доступны ниже.');
       this.resolveReady(false);
     }

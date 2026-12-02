@@ -116,7 +116,7 @@
 
   function useCurrentLocation() {
     if (!window.isSecureContext || !navigator.geolocation) {
-      statusNode.textContent = 'Геолокация доступна в HTTPS-версии и после разрешения браузера. Здесь можно найти адрес вручную.';
+      statusNode.textContent = 'Определить местоположение не удалось. Введите адрес начала маршрута.';
       return;
     }
     locationButton.disabled = true;
