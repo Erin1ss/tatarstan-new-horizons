@@ -840,8 +840,12 @@
   }
   function closePresentation() {
     presentation.hidden = true; document.body.classList.remove('presentation-open');
-    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    $('#presentation-open').focus();
+    const restoreFocus = () => $('#presentation-open').focus({ preventScroll: true });
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().then(restoreFocus, restoreFocus);
+    } else {
+      restoreFocus();
+    }
   }
   $('#presentation-open').addEventListener('click', openPresentation);
   $('#presentation-close').addEventListener('click', closePresentation);

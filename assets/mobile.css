@@ -22,7 +22,7 @@
   .atlas-edition { margin-bottom:13px; font-size:11px }
   .hero h1 { font-size:clamp(51px,12vw,80px); margin-bottom:12px }
   .atlas-dek { font-size:17px; margin-bottom:20px; max-width:32ch }
-  .atlas-caption { top:12px; right:14px; bottom:auto; font-size:11px }
+  .atlas-caption { top:12px; right:16px; bottom:auto; color:#18392e; font-size:17px; text-shadow:0 1px 4px #fff9e9 }
   .atlas-actions { display:grid; grid-template-columns:1fr; gap:3px; max-width:360px }
   .atlas-actions a { justify-content:center; min-height:46px }
   #route, #planner, .notes-section { padding-inline:clamp(12px,4vw,28px); padding-block:46px }

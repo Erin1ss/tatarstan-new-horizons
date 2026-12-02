@@ -950,7 +950,7 @@
     presentationRequestedFullscreen = false;
     presentation.hidden = true;
     document.body.classList.remove('presentation-open');
-    (narrowHeader.matches ? menuButton : $('#presentation-open')).focus();
+    $('#presentation-open').focus({ preventScroll: true });
   }
   presentation.addEventListener('cancel', event => {
     event.preventDefault();

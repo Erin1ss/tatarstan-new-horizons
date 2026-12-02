@@ -5,3 +5,10 @@ html[data-design="classic"] { scroll-padding-top:92px; }
 html[data-design="classic"] .masthead { position:sticky; top:0; }
 @media(max-width:900px){.masthead{gap:10px}.primary-nav{gap:12px}.masthead-actions{gap:4px}.design-switch{font-size:12px}}
 @media(max-width:760px){html[data-design="classic"]{scroll-padding-top:116px}html[data-design="classic"] .masthead{height:auto; flex-wrap:wrap; padding-block:5px}html[data-design="classic"] .primary-nav{order:3;max-width:none;width:100%;justify-content:center}html[data-design="classic"] .primary-nav a:nth-child(3),html[data-design="classic"] .primary-nav a:nth-child(4){display:inline-flex}.masthead-actions{margin-left:auto}}
+
+.footer-actions { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; }
+.footer-actions .presentation-button { width:auto; min-height:44px; padding:4px; background:transparent; color:inherit; border:0; font:600 14px var(--sans); }
+.footer-actions .presentation-button span { display:inline; }
+.footer-actions .design-switch { color:inherit; font-size:14px; }
+.footer-actions .presentation-button:hover { text-decoration:underline; text-underline-offset:4px; }
+@media(max-width:760px){.footer-actions{grid-column:1/-1}}
