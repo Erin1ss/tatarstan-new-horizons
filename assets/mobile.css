@@ -44,6 +44,8 @@
   .planner-form .segmented span,.planner-form .choice-list span,.planner-form .stop-picks span {min-height:44px}
   .planner-form .segmented:has([name=transport]) {grid-auto-flow:row;grid-template-columns:1fr}
   .planner-form .segmented:has([name=transport]) span {justify-content:start;padding-inline:14px}
+  .planner-form .segmented--area {display:grid;grid-template-columns:1fr}
+  .planner-form .segmented--area span {justify-content:start;padding-inline:14px}
   .presentation:not([hidden]) {grid-template-columns:1fr 1fr;grid-template-rows:5px minmax(0,1fr) auto; gap:0; padding-bottom:max(14px,env(safe-area-inset-bottom))}
   .presentation__content {grid-column:1/-1; grid-row:2; width:100%; max-height:100%; overflow:auto; padding:65px 22px 18px}
   .presentation__content h2 {font-size:clamp(38px,10vw,62px)}

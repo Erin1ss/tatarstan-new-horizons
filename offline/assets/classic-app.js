@@ -11,6 +11,7 @@
   let selectedPlanPlace = 'kremlin';
   let lastPlan = data.route.routeIds;
   let lastPlanDays = 2;
+  let lastPlanArea = 'nearby';
   let lastPace = 'balanced';
   let liveAI = false;
   let routeMode = 'foot';
@@ -39,6 +40,7 @@
     'car|kremlin,sviyazhsk,monastery,kremlin': 'day-2-car'
   };
   const paceLabels = { relaxed: 'спокойно', balanced: 'в меру', full: 'насыщенно' };
+  const areaLabels = { city: 'Казань', nearby: 'Казань и окрестности', region: 'весь Татарстан' };
   const hasRouteApi = () => {
     if (location.protocol === 'file:') return false;
     if (location.hostname === 'erin1ss.github.io') return true;
@@ -298,7 +300,7 @@
     const origin = window.TNH_ROUTE_ORIGIN?.get() || null;
     const mapIds = planRoutingIds(ids, origin);
     setDirectionsLink($('#plan-open-directions'), mapIds, planRouteMode, origin);
-    const summary = `${ids.length} ${ids.length === 1 ? 'точка' : ids.length < 5 ? 'точки' : 'точек'} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'} · ${paceLabels[lastPace]}`;
+    const summary = `${ids.length} ${ids.length === 1 ? 'точка' : ids.length < 5 ? 'точки' : 'точек'} · ${lastPlanDays} ${dayWord(lastPlanDays)} · ${paceLabels[lastPace]} · ${areaLabels[lastPlanArea]}`;
     $('#plan-map-summary').textContent = `${summary}${origin ? ` · старт: ${origin.label.slice(0, 40)}` : ''}`;
     if (!planMap) return;
     const stops = stopsForMap(mapIds, origin);
@@ -390,53 +392,96 @@
 
   function pickLocalRoute(params) {
     const interests = params.interests.length ? params.interests : ['history', 'culture'];
-    const days = Number(params.days) === 1 ? 1 : 2;
+    const days = Math.min(7, Math.max(1, Math.round(Number(params.days) || 2)));
     const pace = paceLabels[params.pace] ? params.pace : 'balanced';
-    const capacity = days === 1 ? (pace === 'relaxed' ? 2 : 3) : pace === 'relaxed' ? 3 : pace === 'full' ? 5 : 4;
+    const capacity = maxRouteStops(days, pace);
+    const area = ['city', 'nearby', 'region'].includes(params.area) ? params.area : 'nearby';
     const mandatory = [...new Set((params.mustVisit || []).filter(id => places[id]))];
+    const excluded = new Set((params.exclude || []).filter(id => places[id]));
+    const matchesInterest = place => place.interests.some(interest => interests.includes(interest));
+    const cityCandidates = placeOrder.filter(id => !outsideIds.has(id) && !excluded.has(id) && matchesInterest(places[id]));
+    const allRemote = placeOrder.filter(id => outsideIds.has(id) && !excluded.has(id) && matchesInterest(places[id]) && (area === 'region' || area === 'nearby' && id !== 'bolgar'));
     const mandatoryRegions = [...new Set(mandatory.map(id => outsideRegion[id]).filter(Boolean))];
-    const remoteRegion = mandatoryRegions[0] || (days === 2
-      ? interests.includes('unesco') ? 'island' : interests.includes('nature') ? 'raifa' : interests.includes('history') ? 'island' : ''
-      : '');
-    const cityCandidates = [];
-    if (interests.includes('history')) cityCandidates.push('kremlin', 'sloboda');
-    if (interests.includes('culture')) cityCandidates.push('sloboda', 'kremlin');
-    if (interests.includes('nature')) cityCandidates.push('embankment');
-    if (interests.includes('unesco')) cityCandidates.push('kremlin');
-    if (!cityCandidates.length) cityCandidates.push('kremlin', 'sloboda', 'embankment');
-    const remoteCandidates = remoteRegion === 'island' ? ['sviyazhsk', 'monastery']
-      : remoteRegion === 'bolgar' ? ['bolgar']
-        : remoteRegion === 'raifa' ? ['raifa'] : [];
-    const wantsCityWithRemote = days === 2 || pace === 'full';
-    const suggestions = remoteRegion
-      ? [...(wantsCityWithRemote ? cityCandidates : []), ...remoteCandidates]
-      : cityCandidates;
-    let ids = [...new Set([...mandatory, ...suggestions])].slice(0, Math.max(capacity, mandatory.length));
-    ids.sort((a, b) => placeOrder.indexOf(a) - placeOrder.indexOf(b));
-    if (!ids.length) ids = ['kremlin', 'sloboda'];
-    if (ids.length === 1 && !outsideIds.has(ids[0]) && capacity > 1) {
-      const second = cityCandidates.find(id => id !== ids[0]);
-      if (second) ids.push(second);
+    const preferredRegions = [];
+    if (interests.includes('unesco') || interests.includes('history') || interests.includes('culture') || interests.includes('architecture')) preferredRegions.push('island');
+    if (interests.includes('archaeology')) preferredRegions.push('bolgar');
+    if (interests.includes('nature') || interests.includes('river')) preferredRegions.push('raifa');
+    for (const id of allRemote) if (!preferredRegions.includes(outsideRegion[id])) preferredRegions.push(outsideRegion[id]);
+    const hasCityInterest = cityCandidates.length > 0 && days > 1;
+    const regionLimit = area === 'city' ? 0 : Math.max(mandatoryRegions.length, days < 3 ? 1 : Math.max(1, days - Number(hasCityInterest)));
+    const selectedRegions = area === 'city' ? [] : [...new Set([...mandatoryRegions, ...preferredRegions])].slice(0, regionLimit);
+    const remoteCandidates = allRemote.filter(id => selectedRegions.includes(outsideRegion[id]));
+    const stopsPerDay = pace === 'relaxed' ? 2 : pace === 'full' ? 5 : 3;
+    const remoteRegions = [...new Set(remoteCandidates.map(id => outsideRegion[id]))];
+    const cityDays = remoteRegions.length && days > 1 ? Math.max(0, days - remoteRegions.length) : remoteRegions.length ? 0 : days;
+    const cityOptions = cityCandidates.slice(0, cityDays * stopsPerDay);
+    const remoteHighlights = remoteRegions.map(region => remoteCandidates.find(id => outsideRegion[id] === region)).filter(Boolean);
+    const remoteExtras = remoteCandidates.filter(id => !remoteHighlights.includes(id));
+    const suggestions = [...cityOptions, ...remoteHighlights, ...remoteExtras];
+    const chosen = new Set(mandatory);
+    for (const id of suggestions) {
+      if (chosen.size >= Math.max(capacity, mandatory.length)) break;
+      chosen.add(id);
     }
+    let ids = placeOrder.filter(id => chosen.has(id));
+    if (!ids.length) ids = placeOrder.filter(id => !outsideIds.has(id) && !excluded.has(id)).slice(0, 2);
     const hasIsland = ids.some(id => ['sviyazhsk', 'monastery'].includes(id));
     const farthest = ids.includes('bolgar') ? 'Болгар' : ids.includes('raifa') ? 'Раифа' : hasIsland ? 'Свияжск' : '';
+    const farRoutes = [...new Set(ids.map(id => outsideRegion[id]).filter(Boolean))].length;
     const explanation = mandatory.length
-      ? `Обязательные точки сохранены; остальные добавлены по интересам и выбранному темпу${farthest ? ` с выездом в ${farthest}` : ''}.`
+      ? `Обязательные точки сохранены; подбор учитывает интересы, территорию и темп${farthest ? `, включая ${farthest}` : ''}.`
       : hasIsland
-        ? 'Казань и островной Свияжск распределены по дням, чтобы оставить время на прогулку и дорогу.'
+        ? days > 2 ? `Маршрут рассчитан на ${days} ${dayWord(days)}; дальние поездки разнесены по дням.` : 'Казань и Свияжск разделены по дням, чтобы оставить время на прогулку и дорогу.'
         : farthest
-          ? `Подбор объединяет городские места с поездкой в ${farthest}; время в пути уточните перед поездкой.`
+          ? `Подбор включает ${farthest}${farRoutes > 1 ? ' и другие направления' : ''}; время в пути уточните перед поездкой.`
           : interests.includes('nature')
             ? 'Маршрут оставляет больше времени для берега и природных ландшафтов рядом с городом.'
             : 'Собраны близкие городские объекты: меньше переездов, больше времени на прогулку.';
-    return { stopIds: ids, explanation, mode: 'local', days, pace, transport: params.transport };
+    return { stopIds: ids, explanation, mode: 'local', days, pace, transport: params.transport, area };
+  }
+
+  function maxRouteStops(days, pace) {
+    const stopsPerDay = pace === 'relaxed' ? 2 : pace === 'full' ? 5 : 3;
+    return Math.min(7, days * stopsPerDay);
+  }
+
+  function dayWord(days) {
+    return days % 10 === 1 && days % 100 !== 11 ? 'день' : [2, 3, 4].includes(days % 10) && ![12, 13, 14].includes(days % 100) ? 'дня' : 'дней';
+  }
+
+  function buildPlanDayGroups(ids, days, pace) {
+    const cityIds = ids.filter(id => !outsideIds.has(id));
+    const remoteGroups = new Map();
+    ids.filter(id => outsideIds.has(id)).forEach(id => {
+      const region = outsideRegion[id];
+      if (!remoteGroups.has(region)) remoteGroups.set(region, []);
+      remoteGroups.get(region).push(id);
+    });
+    const stopsPerDay = pace === 'relaxed' ? 2 : pace === 'full' ? 5 : 3;
+    const groups = [];
+    for (let index = 0; index < cityIds.length; index += stopsPerDay) {
+      groups.push({ label: 'Казань', ids: cityIds.slice(index, index + stopsPerDay) });
+    }
+    for (const remoteStops of remoteGroups.values()) {
+      groups.push({ label: places[remoteStops[0]].city, ids: remoteStops });
+    }
+    const result = groups.map(group => ({ ...group }));
+    while (result.length > days) {
+      const tail = result.pop();
+      const target = result.at(-1);
+      target.ids.push(...tail.ids);
+      if (target.label !== tail.label) target.label = 'маршрут';
+    }
+    while (result.length < days) result.push({ label: 'свободный день', ids: [], free: true });
+    return result;
   }
 
   function renderPlan(plan, updateMap = false) {
-    const ids = [...new Set((plan.stopIds || []).filter(id => places[id]))].slice(0, 5);
+    const ids = [...new Set((plan.stopIds || []).filter(id => places[id]))].slice(0, 7);
     if (!ids.length) return false;
     lastPlan = ids;
-    lastPlanDays = Number(plan.days) === 1 ? 1 : 2;
+    lastPlanDays = Math.min(7, Math.max(1, Math.round(Number(plan.days) || 2)));
+    lastPlanArea = ['city', 'nearby', 'region'].includes(plan.area) ? plan.area : 'nearby';
     lastPace = paceLabels[plan.pace] ? plan.pace : 'balanced';
     $('#plan-title').textContent = ids.map(id => places[id].city).filter((city, i, all) => all.indexOf(city) === i).join(' · ');
     $('#plan-explanation').textContent = safeText(plan.explanation, 'Объекты выбраны из проверенной локальной базы.');
@@ -449,6 +494,11 @@
     planRouteMode = transport === 'public' ? 'transit' : transport === 'pedestrian' ? 'foot' : 'car';
     const transportInput = $(`input[name="transport"][value="${transport}"]`);
     if (transportInput) transportInput.checked = true;
+    const areaInput = $(`input[name="area"][value="${lastPlanArea}"]`);
+    if (areaInput) areaInput.checked = true;
+    $('#trip-days').value = String(lastPlanDays);
+    $('#days-count').textContent = `${lastPlanDays} ${dayWord(lastPlanDays)}`;
+    $('#trip-days').setAttribute('aria-valuetext', `${lastPlanDays} ${dayWord(lastPlanDays)}`);
     const island = ids.some(id => ['sviyazhsk', 'monastery'].includes(id));
     const bolgar = ids.includes('bolgar');
     const farthest = bolgar ? 'Болгар' : ids.includes('raifa') ? 'Раифа' : island ? 'Свияжск' : '';
@@ -458,36 +508,25 @@
     $('#plan-distance').textContent = island ? '≈ 63 км от Казани · в одну сторону' : bolgar ? 'Отдельное направление · проверьте дорогу' : farthest ? 'Выезд за город · проверьте маршрут' : 'Длина пути рассчитывается по дорогам';
     const timeline = $('#plan-timeline');
     timeline.replaceChildren();
-    const cityIds = ids.filter(id => !outsideIds.has(id));
-    const remoteIds = ids.filter(id => outsideIds.has(id));
-    let dayGroups;
-    if (lastPlanDays === 2 && remoteIds.length) {
-      dayGroups = [
-        { label: 'День 1 · Казань', ids: cityIds },
-        { label: `День 2 · ${places[remoteIds[0]].city}`, ids: remoteIds }
-      ].filter(group => group.ids.length);
-      if (!cityIds.length) dayGroups[0].label = `День 1 · ${places[remoteIds[0]].city}`;
-    } else if (lastPlanDays === 2 && cityIds.length > 1) {
-      const midpoint = Math.ceil(cityIds.length / 2);
-      dayGroups = [
-        { label: 'День 1 · Казань', ids: cityIds.slice(0, midpoint) },
-        { label: 'День 2 · Казань', ids: cityIds.slice(midpoint) }
-      ].filter(group => group.ids.length);
-    } else {
-      dayGroups = [{ label: lastPlanDays === 2 ? 'План на два дня' : 'День 1 · маршрут', ids }];
-    }
+    const dayGroups = buildPlanDayGroups(ids, lastPlanDays, lastPace);
     dayGroups.forEach((group, dayIndex) => {
       const heading = document.createElement('li');
       heading.className = 'plan-day-heading';
-      heading.textContent = group.label;
+      heading.textContent = `День ${dayIndex + 1} · ${group.label}`;
       timeline.append(heading);
-      const dayTimes = [['09:30', '12:40', '16:00'], ['10:15', '12:00', '14:30']][Math.min(dayIndex, 1)];
+      if (group.free) {
+        const freeDay = document.createElement('li');
+        freeDay.className = 'plan-free-day';
+        freeDay.textContent = 'Свободное время для отдыха или собственных планов.';
+        timeline.append(freeDay);
+      }
+      const dayTimes = lastPace === 'full' ? ['09:00', '11:00', '13:00', '15:00', '17:00'] : ['09:30', '12:40', '16:00'];
       group.ids.forEach((id, index) => {
         const place = places[id];
         const li = document.createElement('li');
         li.className = 'plan-stop';
         const time = document.createElement('time');
-        time.textContent = dayTimes[index] || '16:00';
+        time.textContent = dayTimes[index] || 'свободно';
         const marker = document.createElement('span');
         marker.className = 'plan-stop__marker';
         marker.setAttribute('aria-hidden', 'true');
@@ -519,12 +558,12 @@
     try {
       const response = await fetch(routeApiUrl('/api/route'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ days: params.days, interests: params.interests, mustVisit: params.mustVisit, pace: params.pace, transport: params.transport, notes: params.notes }),
+        body: JSON.stringify({ days: params.days, area: params.area, interests: params.interests, mustVisit: params.mustVisit, exclude: params.exclude, pace: params.pace, transport: params.transport, notes: params.notes }),
         signal: AbortSignal.timeout(18000)
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result = await response.json();
-      if (!Array.isArray(result.stopIds) || result.stopIds.length > 5 || result.stopIds.some(id => !places[id]) || params.mustVisit.some(id => !result.stopIds.includes(id))) throw new Error('Invalid route');
+      if (!Array.isArray(result.stopIds) || result.stopIds.length > 7 || result.stopIds.some(id => !places[id] || params.exclude.includes(id)) || params.mustVisit.some(id => !result.stopIds.includes(id))) throw new Error('Invalid route');
       return result;
     } catch (error) {
       return null;
@@ -535,10 +574,58 @@
     return $$('input[name="mustVisit"]:checked').map(input => input.value);
   }
 
-  function validateRequiredStops(ids = selectedRequiredStops()) {
+  function selectedExcludedStops() {
+    return $$('input[name="exclude"]:checked').map(input => input.value);
+  }
+
+  function validateRequiredStops(ids = selectedRequiredStops(), excluded = selectedExcludedStops()) {
+    const area = $('input[name="area"]:checked')?.value || 'nearby';
+    const days = Math.min(7, Math.max(1, Number($('#trip-days').value) || 2));
+    const pace = $('input[name="pace"]:checked')?.value || 'balanced';
+    if (ids.length > 7) {
+      $('#planner-status').textContent = 'В каталоге доступно не больше семи мест.';
+      return false;
+    }
+    if (ids.some(id => excluded.includes(id))) {
+      $('#planner-status').textContent = 'Одно и то же место нельзя одновременно включить и исключить.';
+      return false;
+    }
     const directions = [...new Set(ids.map(id => outsideRegion[id]).filter(Boolean))];
-    if (directions.length > 1) {
-      $('#planner-status').textContent = 'Для одного маршрута выберите одно направление за городом: Свияжск, Раифа или Болгар.';
+    if (area === 'city' && directions.length) {
+      $('#planner-status').textContent = 'В режиме «Казань» нельзя закрепить загородную точку. Выберите окрестности или весь Татарстан.';
+      return false;
+    }
+    if (area === 'nearby' && directions.includes('bolgar')) {
+      $('#planner-status').textContent = 'Болгар находится далеко от Казани. Выберите «Весь Татарстан».';
+      return false;
+    }
+    if (directions.length > 1 && days < 3) {
+      $('#planner-status').textContent = 'Для нескольких дальних направлений выберите поездку минимум на 3 дня.';
+      return false;
+    }
+    const cityCount = ids.filter(id => !outsideIds.has(id)).length;
+    const dailyStops = pace === 'relaxed' ? 2 : pace === 'full' ? 5 : 3;
+    const requiredDays = Math.ceil(cityCount / dailyStops) + directions.length;
+    if (requiredDays > days) {
+      $('#planner-status').textContent = `Для закреплённых мест понадобится не меньше ${requiredDays} ${dayWord(requiredDays)} с выбранным темпом.`;
+      return false;
+    }
+    if (area === 'nearby' && $('input[name="interest"][value="archaeology"]')?.checked && !ids.includes('bolgar')) {
+      $('#planner-status').textContent = 'Археология в каталоге представлена Болгаром. Выберите «Весь Татарстан», чтобы добавить его.';
+      return false;
+    }
+    const interests = $$('input[name="interest"]:checked').map(input => input.value);
+    const wanted = interests.length ? interests : ['history', 'culture'];
+    const hasCandidate = Object.values(places).some(place => {
+      const inArea = area === 'region' || area === 'nearby' && place.id !== 'bolgar' || area === 'city' && !outsideIds.has(place.id);
+      return inArea && !excluded.includes(place.id) && (ids.includes(place.id) || place.interests.some(interest => wanted.includes(interest)));
+    });
+    if (!hasCandidate) {
+      $('#planner-status').textContent = 'Для этих интересов не нашлось мест в выбранной территории. Расширьте территорию или измените интересы.';
+      return false;
+    }
+    if (excluded.length >= Object.keys(places).length) {
+      $('#planner-status').textContent = 'Оставьте хотя бы одно место доступным для подбора.';
       return false;
     }
     return true;
@@ -596,48 +683,54 @@
     }
   }
 
-  $$('input[name="mustVisit"]').forEach(input => input.addEventListener('change', event => {
+  $$('input[name="mustVisit"], input[name="exclude"]').forEach(input => input.addEventListener('change', event => {
     const changed = event.currentTarget;
-    const selected = selectedRequiredStops();
-    if (changed.checked && outsideRegion[changed.value]) {
-      const conflicting = selected.find(id => id !== changed.value && outsideRegion[id] && outsideRegion[id] !== outsideRegion[changed.value]);
-      if (conflicting) {
-        changed.checked = false;
-        $('#planner-status').textContent = `В одном маршруте выберите одно загородное направление. «${places[conflicting].shortName || places[conflicting].name}» уже выбрано; «${places[changed.value].shortName || places[changed.value].name}» не добавлен.`;
-        return;
-      }
+    const otherName = changed.name === 'exclude' ? 'mustVisit' : 'exclude';
+    const opposite = $(`input[name="${otherName}"][value="${changed.value}"]`);
+    if (changed.checked && opposite?.checked) {
+      opposite.checked = false;
+      $('#planner-status').textContent = changed.name === 'exclude' ? 'Место исключено из плана.' : 'Место добавлено в план.';
     }
-    if (selected.length > 3) {
+    if (changed.name === 'mustVisit' && selectedRequiredStops().length > 7) {
       changed.checked = false;
-      $('#planner-status').textContent = 'Можно закрепить не больше трёх обязательных точек.';
+      $('#planner-status').textContent = 'В каталоге доступно не больше семи мест.';
       return;
     }
-    validateRequiredStops(selected);
+    if (changed.checked && !validateRequiredStops()) changed.checked = false;
   }));
 
   $('#planner-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const params = {
-      days: Number(form.get('days')) === 1 ? 1 : 2,
-      interests: form.getAll('interest').filter(value => ['history', 'culture', 'nature', 'unesco'].includes(value)),
+      days: Math.min(7, Math.max(1, Number(form.get('days')) || 2)),
+      area: ['city', 'nearby', 'region'].includes(form.get('area')) ? form.get('area') : 'nearby',
+      interests: form.getAll('interest').filter(value => ['history', 'culture', 'nature', 'architecture', 'archaeology', 'river', 'unesco'].includes(value)),
       mustVisit: form.getAll('mustVisit').filter(value => Object.hasOwn(places, value)),
+      exclude: form.getAll('exclude').filter(value => Object.hasOwn(places, value)),
       pace: ['relaxed', 'balanced', 'full'].includes(form.get('pace')) ? form.get('pace') : 'balanced',
       transport: ['public', 'pedestrian'].includes(form.get('transport')) ? form.get('transport') : 'car',
       notes: String(form.get('extra') || '').trim().slice(0, 140)
     };
-    if (!validateRequiredStops(params.mustVisit)) return;
+    if (!validateRequiredStops(params.mustVisit, params.exclude)) return;
     const button = $('.planner-submit');
     button.disabled = true;
     button.querySelector('span').textContent = 'Подбираем…';
     $('#planner-status').textContent = 'Сверяем предпочтения с объектами из базы.';
     const remote = await routeRequest(params);
-    const plan = { ...(remote || pickLocalRoute(params)), days: params.days, pace: params.pace, transport: params.transport };
+    const plan = { ...(remote || pickLocalRoute(params)), days: params.days, pace: params.pace, transport: params.transport, area: params.area };
     if (!remote && liveAI) $('#planner-status').textContent = 'Groq недоступен · показан локальный подбор';
     renderPlan(plan, true);
     if (window.matchMedia('(max-width: 860px)').matches) window.setTimeout(() => scrollToId('plan-result'), 50);
     button.disabled = false;
     button.querySelector('span').textContent = 'Собрать маршрут';
+  });
+
+  $('#trip-days').addEventListener('input', event => {
+    const days = Math.min(7, Math.max(1, Number(event.currentTarget.value) || 1));
+    const label = `${days} ${dayWord(days)}`;
+    $('#days-count').textContent = label;
+    event.currentTarget.setAttribute('aria-valuetext', label);
   });
 
   let copyFeedbackTimer;
@@ -646,7 +739,9 @@
     const status = $('#plan-copy-status');
     const origin = window.TNH_ROUTE_ORIGIN?.get();
     const start = origin ? `Начало: ${origin.label}\n` : '';
-    const text = `Маршрут: ${$('#plan-title').textContent}\n${start}${lastPlan.map((id, i) => `${i + 1}. ${places[id].name}`).join('\n')}\nТемп: ${paceLabels[lastPace]} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'}\n\n${$('#plan-explanation').textContent}`;
+    const transportLabel = planRouteMode === 'transit' ? 'общественный транспорт' : planRouteMode === 'foot' ? 'пешком' : 'авто';
+    const preferences = `План: ${lastPlanDays} ${dayWord(lastPlanDays)} · ${paceLabels[lastPace]} · ${transportLabel} · ${areaLabels[lastPlanArea]}`;
+    const text = `Маршрут: ${$('#plan-title').textContent}\n${start}${lastPlan.map((id, i) => `${i + 1}. ${places[id].name}`).join('\n')}\n${preferences}\n\n${$('#plan-explanation').textContent}`;
     clearTimeout(copyFeedbackTimer);
     button.disabled = true;
     button.classList.remove('is-copied');
