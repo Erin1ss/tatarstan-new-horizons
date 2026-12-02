@@ -4,6 +4,8 @@
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
   const places = data.places;
+  const routeApiBase = location.hostname === 'erin1ss.github.io' ? 'https://ervietpasta.top/tatarstan-new-horizons-api' : '';
+  const routeApiUrl = path => `${routeApiBase}${path}`;
   let activeDay = 1;
   let selectedPlace = 'kremlin';
   let selectedPlanPlace = 'kremlin';
@@ -39,7 +41,9 @@
   };
   const paceLabels = { relaxed: 'спокойно', balanced: 'в меру', full: 'насыщенно' };
   const hasRouteApi = () => {
-    if (location.protocol === 'file:' || location.hostname.endsWith('github.io')) return false;
+    if (location.protocol === 'file:') return false;
+    if (location.hostname === 'erin1ss.github.io') return true;
+    if (location.hostname.endsWith('github.io')) return false;
     if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return location.port === '4387';
     return location.port === '';
   };
@@ -311,7 +315,7 @@
         body.setAttribute('aria-label', `${stop.time}. ${place.name}. Показать на карте`);
       }
       const heading = document.createElement('strong');
-      heading.textContent = place ? place.shortName : stop.kind === 'pause' ? 'Обед и переезд' : 'Дорога';
+      heading.textContent = place ? place.shortName : stop.title || (stop.kind === 'pause' ? 'Обед и переезд' : 'Дорога');
       const text = document.createElement('span');
       text.textContent = stop.note;
       body.append(heading, text);
@@ -470,7 +474,7 @@
   async function routeRequest(params) {
     if (!hasRouteApi() || !liveAI) return null;
     try {
-      const response = await fetch('/api/route', {
+      const response = await fetch(routeApiUrl('/api/route'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ days: params.days, interests: params.interests, mustVisit: params.mustVisit, pace: params.pace, transport: params.transport, notes: params.notes }),
         signal: AbortSignal.timeout(18000)
@@ -809,7 +813,7 @@
   renderPlan({ ...pickLocalRoute({ days: 2, interests: ['history', 'culture', 'unesco'], transport: 'car', pace: 'balanced', mustVisit: [], notes: '' }), days: 2 });
   initializeMaps();
   if (hasRouteApi()) {
-    fetch('/api/status').then(response => response.ok ? response.json() : null).then(status => {
+    fetch(routeApiUrl('/api/status')).then(response => response.ok ? response.json() : null).then(status => {
       liveAI = Boolean(status?.groqReady);
       if (liveAI) $('#planner-status').textContent = 'Groq подключён · локальный резервный подбор сохранён';
     }).catch(() => {});

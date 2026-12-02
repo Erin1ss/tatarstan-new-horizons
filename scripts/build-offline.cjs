@@ -26,5 +26,5 @@ const docsSource = path.join(root, 'docs');
 if (fs.existsSync(docsSource)) {
   copyDirectory(docsSource, path.join(output, 'docs'));
 }
-fs.writeFileSync(path.join(output, 'Откройте.txt'), 'Откройте index.html в браузере.\nФотографии, схема и локальный планировщик работают без интернета.\nЖивая карта и построение маршрута открываются при подключении к интернету.\nGroq доступен только на основном сервере с настроенным ключом.\n', 'utf8');
+fs.writeFileSync(path.join(output, 'Откройте.txt'), 'Откройте index.html в браузере.\nФотографии, схема и локальный планировщик работают без интернета.\nЖивая карта и построение маршрута открываются при подключении к интернету.\nGroq работает через серверный HTTPS API на GitHub Pages; ключ остаётся на сервере. Локальный файл использует резервный подбор.\n', 'utf8');
 console.log(`Offline site prepared at ${path.relative(root, output)}`);

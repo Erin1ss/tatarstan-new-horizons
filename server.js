@@ -29,6 +29,7 @@ const PORT = Number(process.env.PORT || 4387);
 const HOST = process.env.HOST || '127.0.0.1';
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+const API_ALLOWED_ORIGINS = new Set(['https://erin1ss.github.io']);
 const MAX_BODY = 2_048;
 const buckets = new Map();
 const cache = new Map();
@@ -42,6 +43,28 @@ const MIME = {
 function send(res, status, payload, extra = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
   res.end(JSON.stringify(payload));
+}
+
+function apiOriginAllowed(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  let parsed;
+  try { parsed = new URL(origin); }
+  catch { return false; }
+  if (parsed.origin !== origin) return false;
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const requestOrigin = req.headers.host ? `${forwardedProto}://${req.headers.host}` : '';
+  return parsed.origin === requestOrigin || API_ALLOWED_ORIGINS.has(parsed.origin);
+}
+
+function applyApiCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin || !API_ALLOWED_ORIGINS.has(origin)) return;
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Max-Age', '600');
+  res.setHeader('Vary', 'Origin');
 }
 
 function clientAddress(req) {
@@ -211,12 +234,18 @@ const server = http.createServer(async (req, res) => {
   Object.entries(securityHeaders()).forEach(([name, value]) => res.setHeader(name, value));
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/api/status' || url.pathname === '/api/route') {
+      if (!apiOriginAllowed(req)) return send(res, 403, { error: 'Origin not allowed' });
+      applyApiCors(req, res);
+      if (req.method === 'OPTIONS') {
+        return res.writeHead(204, { 'Cache-Control': 'no-store', 'Content-Length': '0' }).end();
+      }
+    }
     if (req.method === 'GET' && url.pathname === '/api/status') {
       return send(res, 200, { groqReady: Boolean(GROQ_API_KEY), model: GROQ_MODEL });
     }
     if (req.method === 'POST' && url.pathname === '/api/route') {
       if (!GROQ_API_KEY) return send(res, 503, { error: 'Groq не настроен' });
-      if (req.headers.origin && req.headers.host && new URL(req.headers.origin).host !== req.headers.host) return send(res, 403, { error: 'Origin not allowed' });
       if (Number(req.headers['content-length'] || 0) > MAX_BODY) return send(res, 413, { error: 'Запрос слишком большой' });
       if (!rateLimit(req, res)) return;
       let params;
