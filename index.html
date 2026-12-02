@@ -9,12 +9,12 @@
   <script src="assets/design-choice.js"></script>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=2">
-  <link rel="stylesheet" href="assets/site.css?v=11">
+  <link rel="stylesheet" href="assets/site.css?v=13">
   <link data-modern-style rel="stylesheet" href="assets/atlas.css?v=1">
   <link data-modern-style rel="stylesheet" href="assets/route-design.css?v=3">
   <link data-modern-style rel="stylesheet" href="assets/planner-design.css?v=2">
   <link rel="stylesheet" href="assets/design-choice.css?v=2">
-  <link data-modern-style rel="stylesheet" href="assets/mobile.css?v=2">
+  <link data-modern-style rel="stylesheet" href="assets/mobile.css?v=3">
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
@@ -110,6 +110,14 @@
       </div>
       <div class="planner-layout">
         <form class="planner-form" id="planner-form">
+          <fieldset class="form-group origin-picker"><legend>Откуда начать?</legend>
+            <div class="origin-picker__entry"><input id="origin-query" type="search" placeholder="Адрес, отель или вокзал" autocomplete="street-address" aria-describedby="origin-hint origin-status"><button class="origin-picker__search" id="origin-search" type="button">Найти адрес</button></div>
+            <button class="origin-picker__location" id="origin-location" type="button">Использовать моё местоположение</button>
+            <p class="form-hint" id="origin-hint">Оставьте пустым, чтобы начать с первой остановки. Адреса: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
+            <div class="origin-picker__results" id="origin-results" role="group" aria-label="Результаты поиска адреса" hidden></div>
+            <p class="origin-picker__status" id="origin-status" role="status" aria-live="polite"></p>
+            <button class="origin-picker__clear" id="origin-clear" type="button" hidden>Убрать начальную точку</button>
+          </fieldset>
           <fieldset class="form-group"><legend>Сколько дней?</legend><div class="segmented"><label><input type="radio" name="days" value="1"><span>1 день</span></label><label><input type="radio" name="days" value="2" checked><span>2 дня</span></label></div></fieldset>
           <fieldset class="form-group"><legend>Интересы</legend><div class="choice-list"><label><input type="checkbox" name="interest" value="history" checked><span>История</span></label><label><input type="checkbox" name="interest" value="culture"><span>Культура</span></label><label><input type="checkbox" name="interest" value="nature"><span>Природа</span></label><label><input type="checkbox" name="interest" value="unesco"><span>Объекты ЮНЕСКО</span></label></div></fieldset>
           <fieldset class="form-group"><legend>Темп поездки</legend><div class="segmented segmented--compact"><label><input type="radio" name="pace" value="relaxed"><span>Спокойно</span></label><label><input type="radio" name="pace" value="balanced" checked><span>В меру</span></label><label><input type="radio" name="pace" value="full"><span>Насыщенно</span></label></div></fieldset>
@@ -274,6 +282,14 @@
       <div class="section-heading section-heading--planner"><p class="section-index">Эксперимент · локальная база + Groq</p><h2 id="planner-title">Соберите свой путь</h2><p class="section-intro">Выберите, что вам интересно. Объекты уже проверены по источникам.</p></div>
       <div class="planner-layout">
         <form class="planner-form" id="planner-form">
+          <fieldset class="form-group origin-picker"><legend>Откуда начать?</legend>
+            <div class="origin-picker__entry"><input id="origin-query" type="search" placeholder="Адрес, отель или вокзал" autocomplete="street-address" aria-describedby="origin-hint origin-status"><button class="origin-picker__search" id="origin-search" type="button">Найти адрес</button></div>
+            <button class="origin-picker__location" id="origin-location" type="button">Использовать моё местоположение</button>
+            <p class="form-hint" id="origin-hint">Оставьте пустым, чтобы начать с первой остановки. Адреса: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
+            <div class="origin-picker__results" id="origin-results" role="group" aria-label="Результаты поиска адреса" hidden></div>
+            <p class="origin-picker__status" id="origin-status" role="status" aria-live="polite"></p>
+            <button class="origin-picker__clear" id="origin-clear" type="button" hidden>Убрать начальную точку</button>
+          </fieldset>
           <fieldset class="form-group"><legend>Сколько дней?</legend><div class="segmented"><label><input type="radio" name="days" value="1"><span>1 день</span></label><label><input type="radio" name="days" value="2" checked><span>2 дня</span></label></div></fieldset>
           <fieldset class="form-group"><legend>Что ближе?</legend><div class="choice-list"><label><input type="checkbox" name="interest" value="history" checked><span>История</span></label><label><input type="checkbox" name="interest" value="culture"><span>Культура</span></label><label><input type="checkbox" name="interest" value="nature"><span>Природа</span></label><label><input type="checkbox" name="interest" value="unesco"><span>Объекты ЮНЕСКО</span></label></div></fieldset>
           <fieldset class="form-group"><legend>Темп поездки</legend><div class="segmented segmented--compact"><label><input type="radio" name="pace" value="relaxed"><span>Спокойно</span></label><label><input type="radio" name="pace" value="balanced" checked><span>В меру</span></label><label><input type="radio" name="pace" value="full"><span>Насыщенно</span></label></div></fieldset>
@@ -337,6 +353,7 @@
   <script src="assets/design-layout.js"></script>
   <script src="assets/data.js?v=5"></script>
   <script src="assets/route-fallbacks.js?v=4"></script>
-  <script type="module" src="assets/design-app.js?v=4"></script>
+  <script src="assets/route-origin.js?v=2"></script>
+  <script type="module" src="assets/design-app.js?v=6"></script>
 </body>
 </html>

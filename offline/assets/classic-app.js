@@ -8,6 +8,7 @@
   const routeApiUrl = path => `${routeApiBase}${path}`;
   let activeDay = 1;
   let selectedPlace = 'kremlin';
+  let selectedPlanPlace = 'kremlin';
   let lastPlan = data.route.routeIds;
   let lastPlanDays = 2;
   let lastPace = 'balanced';
@@ -19,6 +20,7 @@
   let primaryMap = null;
   let planMap = null;
   let routeModule = null;
+  let planRevision = 0;
   let lastRouteRequestAt = 0;
   let routeQueue = Promise.resolve();
   const routeCache = new Map();
@@ -48,6 +50,10 @@
   const safeText = (value, fallback = '') => typeof value === 'string' ? value : fallback;
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: reduceMotion() ? 'instant' : 'smooth' });
+  const defaultPlanStart = ids => {
+    const farthest = ids.includes('bolgar') ? 'Болгар' : ids.includes('raifa') ? 'Раифа' : ids.some(id => ['sviyazhsk', 'monastery'].includes(id)) ? 'Свияжск' : '';
+    return farthest ? 'Казань' : places[ids[0]]?.shortName || 'Маршрут';
+  };
 
   function setPlace(id, { focus = true, manual = true } = {}) {
     const place = places[id];
@@ -71,6 +77,58 @@
     }
   }
 
+  function selectPlanPlace(id, { focus = true } = {}) {
+    if (id !== 'plan-origin') {
+      if (places[id]) {
+        selectedPlanPlace = id;
+        $$('#plan-timeline [data-stop-id]').forEach(button => {
+          const selected = button.dataset.stopId === id;
+          button.closest('.plan-stop')?.classList.toggle('is-active', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        });
+        setPlace(id, { focus });
+      }
+      return;
+    }
+    const origin = window.TNH_ROUTE_ORIGIN?.get();
+    if (!origin) return;
+    selectedPlanPlace = id;
+    $$('#plan-timeline [data-stop-id]').forEach(button => {
+      const selected = button.dataset.stopId === id;
+      button.closest('.plan-stop')?.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    const stop = { id, name: origin.label, coordinates: [origin.lon, origin.lat] };
+    if (focus) planMap?.focusPlace(stop);
+    else planMap?.setSelectedPlace(id);
+  }
+
+  function updateOriginTimeline(origin) {
+    const timeline = $('#plan-timeline');
+    timeline.querySelector('.plan-stop--origin')?.remove();
+    if (!origin) return;
+    const start = document.createElement('li');
+    start.className = 'plan-stop plan-stop--origin';
+    const time = document.createElement('time');
+    time.textContent = 'Старт';
+    const marker = document.createElement('span');
+    marker.className = 'plan-stop__marker';
+    marker.setAttribute('aria-hidden', 'true');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'plan-stop__button';
+    button.dataset.stopId = 'plan-origin';
+    button.setAttribute('aria-pressed', 'false');
+    const title = document.createElement('strong');
+    title.textContent = origin.label;
+    const note = document.createElement('span');
+    note.textContent = 'Начальная точка маршрута';
+    button.append(title, note);
+    button.addEventListener('click', () => selectPlanPlace('plan-origin'));
+    start.append(time, marker, button);
+    timeline.querySelector('.plan-day-heading')?.after(start);
+  }
+
   function routingIds(ids) {
     const points = [...new Set(ids.filter(id => places[id]))];
     if (!points.length) return ['kremlin', 'sloboda'];
@@ -83,13 +141,20 @@
     return points.slice(0, 8);
   }
 
-  function stopsForMap(ids) {
-    return ids.map(id => places[id]).filter(Boolean).map(place => ({
+  function planRoutingIds(ids, origin) {
+    return origin ? [...new Set(ids.filter(id => places[id]))] : routingIds(ids);
+  }
+
+  function stopsForMap(ids, origin = null) {
+    const stops = ids.map(id => places[id]).filter(Boolean).map(place => ({
       id: place.id,
       name: place.shortName || place.name,
       coordinates: [place.lon, place.lat],
-      selected: place.id === selectedPlace
+      selected: origin ? false : place.id === selectedPlanPlace
     }));
+    return origin
+      ? [{ id: 'plan-origin', name: origin.label.slice(0, 44), coordinates: [origin.lon, origin.lat], selected: true }, ...stops]
+      : stops;
   }
 
   function routeStaticKey(ids, mode) {
@@ -98,8 +163,9 @@
     return name && window.TNH_ROUTE_GEOJSON?.[name] ? name : '';
   }
 
-  function transitDirectionsUrl(ids) {
-    const routePoints = routingIds(ids).map(id => places[id]).filter(Boolean);
+  function transitDirectionsUrl(ids, origin = null) {
+    const routePoints = planRoutingIds(ids, origin).map(id => places[id]).filter(Boolean);
+    if (origin) routePoints.unshift(origin);
     const page = new URL('https://yandex.ru/maps/');
     page.searchParams.set('mode', 'routes');
     page.searchParams.set('rtext', routePoints.map(place => `${place.lat},${place.lon}`).join('~'));
@@ -107,18 +173,19 @@
     return page.toString();
   }
 
-  function directionsUrl(ids, mode = routeMode) {
-    if (mode === 'transit') return transitDirectionsUrl(ids);
-    const routePoints = routingIds(ids).map(id => places[id]).filter(Boolean);
+  function directionsUrl(ids, mode = routeMode, origin = null) {
+    if (mode === 'transit') return transitDirectionsUrl(ids, origin);
+    const routePoints = planRoutingIds(ids, origin).map(id => places[id]).filter(Boolean);
+    if (origin) routePoints.unshift(origin);
     const page = new URL('https://www.openstreetmap.org/directions');
     page.searchParams.set('engine', `fossgis_osrm_${mode === 'foot' ? 'foot' : 'car'}`);
     page.searchParams.set('route', routePoints.map(place => `${place.lat},${place.lon}`).join(';'));
     return page.toString();
   }
 
-  function setDirectionsLink(link, ids, mode = routeMode) {
+  function setDirectionsLink(link, ids, mode = routeMode, origin = null) {
     if (!link) return;
-    link.href = directionsUrl(ids, mode);
+    link.href = directionsUrl(ids, mode, origin);
     link.textContent = mode === 'transit' ? 'Общественный транспорт ↗' : 'Открыть в OpenStreetMap ↗';
   }
 
@@ -142,9 +209,10 @@
     release();
   }
 
-  async function requestRouteGeometry(ids, mode) {
+  async function requestRouteGeometry(ids, mode, origin = null) {
     await waitForRouteSlot();
     const routePoints = ids.map(id => places[id]).filter(Boolean);
+    if (origin) routePoints.unshift(origin);
     const coordinates = routePoints.map(place => `${place.lon},${place.lat}`).join(';');
     const service = mode === 'foot' ? 'routed-foot' : 'routed-car';
     const url = new URL(`https://routing.openstreetmap.de/${service}/route/v1/driving/${coordinates}`);
@@ -175,15 +243,15 @@
     return { geometry, metadata: geometry.metadata, isStatic: false };
   }
 
-  async function getRouteGeometry(ids, mode) {
-    const routeIds = routingIds(ids);
-    const staticName = routeStaticKey(routeIds, mode);
+  async function getRouteGeometry(ids, mode, origin = null) {
+    const routeIds = planRoutingIds(ids, origin);
+    const staticName = origin ? '' : routeStaticKey(routeIds, mode);
     if (staticName) {
       const geometry = window.TNH_ROUTE_GEOJSON[staticName];
       return { geometry, metadata: geometry.metadata, isStatic: true };
     }
-    const key = `${mode}|${routeIds.map(id => `${places[id].lon},${places[id].lat}`).join(';')}`;
-    if (!routeCache.has(key)) routeCache.set(key, requestRouteGeometry(routeIds, mode));
+    const key = `${mode}|${origin ? `${origin.lon},${origin.lat};` : ''}${routeIds.map(id => `${places[id].lon},${places[id].lat}`).join(';')}`;
+    if (!routeCache.has(key)) routeCache.set(key, requestRouteGeometry(routeIds, mode, origin));
     try {
       return await routeCache.get(key);
     } catch (error) {
@@ -226,22 +294,27 @@
   }
 
   async function updatePlanMap(ids, forceFit = false, animate = false) {
-    const mapIds = routingIds(ids);
-    setDirectionsLink($('#plan-open-directions'), mapIds, planRouteMode);
+    const revision = ++planRevision;
+    const origin = window.TNH_ROUTE_ORIGIN?.get() || null;
+    const mapIds = planRoutingIds(ids, origin);
+    setDirectionsLink($('#plan-open-directions'), mapIds, planRouteMode, origin);
     const summary = `${ids.length} ${ids.length === 1 ? 'точка' : ids.length < 5 ? 'точки' : 'точек'} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'} · ${paceLabels[lastPace]}`;
-    $('#plan-map-summary').textContent = summary;
+    $('#plan-map-summary').textContent = `${summary}${origin ? ` · старт: ${origin.label}` : ''}`;
     if (!planMap) return;
-    const stops = stopsForMap(mapIds);
+    const stops = stopsForMap(mapIds, origin);
     if (planRouteMode === 'transit') {
-      await planMap.setRoute(null, stops, { fit: forceFit, schematic: true, directionsUrl: transitDirectionsUrl(mapIds) });
+      await planMap.setRoute(null, stops, { fit: forceFit, schematic: true, directionsUrl: transitDirectionsUrl(mapIds, origin) });
+      if (revision !== planRevision) return;
       $('#plan-distance').textContent = 'Общественный транспорт';
       $('#plan-map-status').textContent = 'Пунктир соединяет остановки схематично. Точные линии и пересадки смотрите в Яндекс Картах.';
       return;
     }
     $('#plan-map-status').textContent = 'Прокладываем маршрут по дорожной сети…';
     try {
-      const result = await getRouteGeometry(mapIds, planRouteMode);
+      const result = await getRouteGeometry(mapIds, planRouteMode, origin);
+      if (revision !== planRevision) return;
       const shown = await planMap.setRoute(result.geometry, stops, { fit: forceFit, animate });
+      if (revision !== planRevision) return;
       if (!shown) throw new Error('Route could not be displayed');
       const metadata = result.metadata || {};
       $('#plan-distance').textContent = `${formatDistance(metadata.distanceMeters)} · ${planRouteMode === 'foot' ? 'пешком' : 'на машине'}`;
@@ -252,7 +325,9 @@
         $('#plan-map-status').textContent = `Пеший маршрут длиннее 15 км (${formatDistance(metadata.distanceMeters)}) · для переезда за город выберите автомобиль или общественный транспорт.`;
       }
     } catch {
+      if (revision !== planRevision) return;
       await planMap.setRoute(null, stops, { fit: false });
+      if (revision !== planRevision) return;
       $('#plan-map-status').textContent = 'Маршрутная служба недоступна · отображаются только остановки, без ложной линии.';
     }
   }
@@ -377,7 +452,8 @@
     const island = ids.some(id => ['sviyazhsk', 'monastery'].includes(id));
     const bolgar = ids.includes('bolgar');
     const farthest = bolgar ? 'Болгар' : ids.includes('raifa') ? 'Раифа' : island ? 'Свияжск' : '';
-    $('#mini-from').textContent = farthest ? 'Казань' : places[ids[0]]?.shortName || 'Маршрут';
+    const origin = window.TNH_ROUTE_ORIGIN?.get();
+    $('#mini-from').textContent = origin?.label || defaultPlanStart(ids);
     $('#mini-to').textContent = farthest || places[ids.at(-1)]?.shortName || 'Точки пути';
     $('#plan-distance').textContent = island ? '≈ 63 км от Казани · в одну сторону' : bolgar ? 'Отдельное направление · проверьте дорогу' : farthest ? 'Выезд за город · проверьте маршрут' : 'Длина пути рассчитывается по дорогам';
     const timeline = $('#plan-timeline');
@@ -424,13 +500,17 @@
         const note = document.createElement('span');
         note.textContent = index === 0 ? 'Первая точка дня' : place.category;
         text.append(title, note);
-        text.addEventListener('click', () => setPlace(id));
+        text.setAttribute('aria-pressed', 'false');
+        text.addEventListener('click', () => selectPlanPlace(id));
         li.append(time, marker, text);
         timeline.append(li);
       });
     });
+    updateOriginTimeline(origin);
+    selectedPlanPlace = origin ? 'plan-origin' : ids[0];
+    if (origin) selectPlanPlace('plan-origin', { focus: false });
+    else if (ids[0]) selectPlanPlace(ids[0], { focus: false });
     updatePlanMap(ids, false, updateMap);
-    if (ids[0]) setPlace(ids[0]);
     return true;
   }
 
@@ -483,6 +563,8 @@
       });
       planMap = createRouteMap({
         ...sharedOptions,
+        onPlaceSelect: id => selectPlanPlace(id),
+        onFlyoverStop: id => selectPlanPlace(id, { focus: false }),
         container: $('#plan-map'),
         fallback: $('#plan-map-fallback'),
         statusNode: $('#plan-map-status'),
@@ -562,7 +644,9 @@
   $('#copy-plan').addEventListener('click', async event => {
     const button = event.currentTarget;
     const status = $('#plan-copy-status');
-    const text = `Маршрут: ${$('#plan-title').textContent}\n${lastPlan.map((id, i) => `${i + 1}. ${places[id].name}`).join('\n')}\nТемп: ${paceLabels[lastPace]} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'}\n\n${$('#plan-explanation').textContent}`;
+    const origin = window.TNH_ROUTE_ORIGIN?.get();
+    const start = origin ? `Начало: ${origin.label}\n` : '';
+    const text = `Маршрут: ${$('#plan-title').textContent}\n${start}${lastPlan.map((id, i) => `${i + 1}. ${places[id].name}`).join('\n')}\nТемп: ${paceLabels[lastPace]} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'}\n\n${$('#plan-explanation').textContent}`;
     clearTimeout(copyFeedbackTimer);
     button.disabled = true;
     button.classList.remove('is-copied');
@@ -612,6 +696,17 @@
     routeMode = event.currentTarget.value;
     dayModes[activeDay] = routeMode;
     updateLiveRoute(currentRouteIds, activeDay, { fit: true });
+  });
+  $('#planner-form').addEventListener('input', event => {
+    if (event.target.closest('.origin-picker')) return;
+    $('#planner-status').textContent = 'Чтобы применить изменения, нажмите «Собрать маршрут».';
+  });
+  window.addEventListener('tnh:originchange', event => {
+    const origin = event.detail?.origin || null;
+    $('#mini-from').textContent = origin?.label || defaultPlanStart(lastPlan);
+    updateOriginTimeline(origin);
+    selectPlanPlace(origin ? 'plan-origin' : lastPlan[0], { focus: false });
+    updatePlanMap(lastPlan, true, false);
   });
   $$('input[name="transport"]').forEach(input => input.addEventListener('change', event => {
     const transport = event.currentTarget.value;

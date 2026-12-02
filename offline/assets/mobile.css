@@ -40,6 +40,7 @@
   .map-canvas .maplibregl-ctrl-group button { width:40px!important; height:40px!important }
   .plan-map__stage:not(:fullscreen):not(.is-fullscreen) {height:clamp(345px,54svh,490px)}
   .planner-form input[type=text] {font-size:16px}
+  .planner-form input[type=search] {font-size:16px}
   .planner-form .segmented span,.planner-form .choice-list span,.planner-form .stop-picks span {min-height:44px}
   .planner-form .segmented:has([name=transport]) {grid-auto-flow:row;grid-template-columns:1fr}
   .planner-form .segmented:has([name=transport]) span {justify-content:start;padding-inline:14px}
