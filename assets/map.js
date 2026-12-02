@@ -219,9 +219,9 @@ class CinematicCameraController {
       return;
     }
     if (fullScreen) await this.owner.toggleFullscreen();
-    if (prefersReducedMotion() || this.owner.quality === 'compatibility') {
-      this.owner.fit({ duration: prefersReducedMotion() ? 0 : 1_000 });
-      this.owner.setStatus(prefersReducedMotion() ? 'Упрощённое движение включено настройкой уменьшения анимации.' : 'Режим совместимости: показан маршрут без наклона камеры.');
+    if (prefersReducedMotion()) {
+      this.owner.fit({ duration: 0 });
+      this.owner.setStatus('Упрощённое движение включено настройкой уменьшения анимации.');
       return;
     }
 
@@ -237,22 +237,23 @@ class CinematicCameraController {
     this.setProgress(0);
     this.owner.setPlaybackState('playing');
 
+    const pitch = this.owner.cameraPitch();
+    const overviewPitch = Math.min(10, pitch);
     const overview = this.map.cameraForBounds(boundsFor(this.coordinates), {
       padding: this.owner.fitPadding(),
       maxZoom: this.metrics.length > 30_000 ? 8.6 : 12.6,
       bearing: 0,
-      pitch: 10
+      pitch: overviewPitch
     }) || {};
     const overviewCenter = overview.center?.toArray?.() || this.coordinates[0];
     const overviewZoom = overview.zoom || (this.metrics.length > 30_000 ? 7.4 : 11.6);
     const followZoom = this.metrics.length > 30_000 ? 12.3 : 14.2;
-    const pitch = this.owner.cameraPitch();
     this.owner.lastCamera = { overviewCenter, overviewZoom, followZoom, pitch };
     this.map.stop();
     this.cameraState = null;
-    this.moveCamera({ center: overviewCenter, zoom: overviewZoom, bearing: 0, pitch: 10 }, 0, true);
+    this.moveCamera({ center: overviewCenter, zoom: overviewZoom, bearing: 0, pitch: overviewPitch }, 0, true);
     this.owner.setStatus('Путешествие началось · камера следует по реальному маршруту.');
-    this.frame = requestAnimationFrame((time) => this.render(time, { overviewCenter, overviewZoom, followZoom, pitch }));
+    this.frame = requestAnimationFrame((time) => this.render(time, { overviewCenter, overviewZoom, followZoom, pitch, overviewPitch }));
   }
 
   render(now, camera) {
@@ -267,7 +268,7 @@ class CinematicCameraController {
 
     if (phase < introEnd) {
       this.setProgress(0);
-      this.moveCamera({ center: camera.overviewCenter, zoom: camera.overviewZoom, bearing: 0, pitch: 10 }, deltaTime);
+      this.moveCamera({ center: camera.overviewCenter, zoom: camera.overviewZoom, bearing: 0, pitch: camera.overviewPitch }, deltaTime);
     } else if (phase < descentEnd) {
       const t = ease((phase - introEnd) / (descentEnd - introEnd));
       const destination = this.coordinates[0];
