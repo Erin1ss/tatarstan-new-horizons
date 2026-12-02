@@ -13,6 +13,7 @@
   <link data-modern-style rel="stylesheet" href="assets/atlas.css?v=1">
   <link data-modern-style rel="stylesheet" href="assets/route-design.css?v=3">
   <link data-modern-style rel="stylesheet" href="assets/planner-design.css?v=2">
+  <link rel="stylesheet" href="assets/presentation.css">
   <link rel="stylesheet" href="assets/design-choice.css?v=2">
   <link data-modern-style rel="stylesheet" href="assets/mobile.css?v=4">
 </head>
@@ -186,14 +187,6 @@
     </footer>
   </main>
 
-  <dialog class="presentation" id="presentation" hidden aria-modal="true" role="dialog" aria-labelledby="presentation-title">
-    <div class="presentation__progress"><span id="presentation-progress"></span></div>
-    <button class="presentation__close" id="presentation-close" type="button" aria-label="Закрыть презентацию">×</button>
-    <button class="presentation__prev" id="presentation-prev" type="button" aria-label="Предыдущий экран">←</button>
-    <div class="presentation__content"><p class="section-index" id="presentation-kicker">Сцена 1</p><h2 id="presentation-title"></h2><p id="presentation-copy"></p><a class="presentation__link" id="presentation-link" href="#route">Перейти к маршруту ↘</a></div>
-    <button class="presentation__next" id="presentation-next" type="button" aria-label="Следующий экран">→</button>
-    <span class="presentation__hint">← → листать · Esc закрыть</span>
-  </dialog>
 
   <template id="classic-layout">
   <a class="skip-link" href="#main">К содержанию</a>
@@ -364,19 +357,11 @@
     </footer>
   </main>
 
-  <div class="presentation" id="presentation" hidden aria-modal="true" role="dialog" aria-labelledby="presentation-title">
-    <div class="presentation__progress"><span id="presentation-progress"></span></div>
-    <button class="presentation__close" id="presentation-close" type="button" aria-label="Закрыть презентацию">×</button>
-    <button class="presentation__prev" id="presentation-prev" type="button" aria-label="Предыдущий экран">←</button>
-    <div class="presentation__content"><p class="section-index" id="presentation-kicker">Сцена 1</p><h2 id="presentation-title"></h2><p id="presentation-copy"></p><a class="presentation__link" id="presentation-link" href="#route">Перейти к маршруту ↘</a></div>
-    <button class="presentation__next" id="presentation-next" type="button" aria-label="Следующий экран">→</button>
-    <span class="presentation__hint">← → листать · Esc закрыть</span>
-  </div>
   </template>
   <script src="assets/design-layout.js"></script>
   <script src="assets/data.js?v=6"></script>
   <script src="assets/route-fallbacks.js?v=4"></script>
   <script src="assets/route-origin.js?v=2"></script>
-  <script type="module" src="assets/design-app.js?v=9"></script>
+  <script type="module" src="assets/design-app.js?v=10"></script>
 </body>
 </html>

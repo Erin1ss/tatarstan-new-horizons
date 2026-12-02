@@ -1,3 +1,4 @@
+import { installPresentation, islandPlan } from './presentation.js';
 (function () {
   'use strict';
   const data = window.TNH_DATA;
@@ -471,7 +472,9 @@
     return result;
   }
 
+  let renderedPlan, pendingPlanMap;
   function renderPlan(plan, updateMap = false) {
+    renderedPlan = { ...plan };
     const ids = [...new Set((plan.stopIds || []).filter(id => places[id]))].slice(0, 7);
     if (!ids.length) return false;
     lastPlan = ids;
@@ -540,17 +543,17 @@
     selectedPlanPlace = origin ? 'plan-origin' : ids[0];
     if (origin) selectPlanPlace('plan-origin', { focus: false });
     else if (ids[0]) selectPlanPlace(ids[0], { focus: false });
-    updatePlanMap(ids, false, updateMap);
+    pendingPlanMap = updatePlanMap(ids, false, updateMap && !demo.signal);
     return true;
   }
 
-  async function routeRequest(params) {
+  async function routeRequest(params, signal) {
     if (!hasRouteApi() || !liveAI) return null;
     try {
       const response = await fetch(routeApiUrl('/api/route'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ days: params.days, area: params.area, interests: params.interests, mustVisit: params.mustVisit, exclude: params.exclude, pace: params.pace, transport: params.transport, notes: params.notes }),
-        signal: AbortSignal.timeout(18000)
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(3800)]) : AbortSignal.timeout(18000)
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result = await response.json();
@@ -706,10 +709,18 @@
     button.disabled = true;
     button.querySelector('span').textContent = 'Подбираем…';
     $('#planner-status').textContent = 'Подбираем места для поездки…';
-    const remote = await routeRequest(params);
-    const plan = { ...(remote || pickLocalRoute(params)), days: params.days, pace: params.pace, transport: params.transport, area: params.area };
+    const signal = demo.signal;
+    const remote = await routeRequest(params, signal);
+    if (signal?.aborted) {
+      if ($('#planner-status').textContent === 'Подбираем места для поездки…') $('#planner-status').textContent = '';
+      button.disabled = false;
+      button.querySelector('span').textContent = 'Собрать маршрут';
+      return;
+    }
+    const plan = { ...(remote || (signal ? islandPlan : pickLocalRoute(params))), days: params.days, pace: params.pace, transport: params.transport, area: params.area };
     renderPlan(plan, true);
-    if (window.matchMedia('(max-width: 860px)').matches) window.setTimeout(() => scrollToId('plan-result'), 50);
+    if (signal && !remote) $('#planner-status').textContent = 'Сохранённый маршрут · Казань и Свияжск';
+    if (!signal && window.matchMedia('(max-width: 860px)').matches) window.setTimeout(() => scrollToId('plan-result'), 50);
     button.disabled = false;
     button.querySelector('span').textContent = 'Собрать маршрут';
   });
@@ -814,49 +825,16 @@
   });
   $('#back-top').addEventListener('click', () => scrollToId('top'));
 
-  const presentation = $('#presentation');
-  const scenes = [
-    { kicker: 'Сцена 1 · замысел', title: 'Две стороны одной Волги', copy: 'Двухдневный путь между историческим центром Казани и островом-градом Свияжском.', link: '#top' },
-    { kicker: 'Сцена 2 · маршрут', title: 'От города к острову', copy: 'Первый день — кремль, татарская слобода и Казанка. Второй — дорога к острову и монастырский ансамбль.', link: '#route' },
-    { kicker: 'Сцена 3 · география', title: 'Реки задают путь', copy: 'Свияжск расположен у слияния Волги, Свияги и Щуки. Положение острова объясняет его историческую роль.', link: '#map' },
-    { kicker: 'Сцена 4 · ваш маршрут', title: 'Куда отправитесь вы?', copy: 'Выберите места, которые хотите увидеть, и начальную точку. Готовый путь можно открыть в Яндекс Картах.', link: '#planner' },
-    { kicker: 'Сцена 5 · итог', title: 'Один берег — разные эпохи', copy: 'Маршрут показывает не только памятники, но и то, как речные пути связывали город, остров и культуры региона.', link: '#notes' }
-  ];
-  let sceneIndex = 0;
-  function showScene(index) {
-    sceneIndex = (index + scenes.length) % scenes.length;
-    const scene = scenes[sceneIndex];
-    $('#presentation-kicker').textContent = scene.kicker;
-    $('#presentation-title').textContent = scene.title;
-    $('#presentation-copy').textContent = scene.copy;
-    $('#presentation-link').href = scene.link;
-    $('#presentation-progress').style.width = `${((sceneIndex + 1) / scenes.length) * 100}%`;
-    $('#presentation-link').textContent = sceneIndex === scenes.length - 1 ? 'Перейти к источникам ↘' : 'Перейти к разделу ↘';
-    if (sceneIndex === scenes.length - 1) $('#presentation-link').href = '#sources';
-  }
-  function openPresentation() {
-    presentation.hidden = false; document.body.classList.add('presentation-open'); showScene(0); $('#presentation-close').focus();
-    if (presentation.requestFullscreen && !document.fullscreenElement) presentation.requestFullscreen().catch(() => {});
-  }
-  function closePresentation() {
-    presentation.hidden = true; document.body.classList.remove('presentation-open');
-    const restoreFocus = () => $('#presentation-open').focus({ preventScroll: true });
-    if (document.fullscreenElement && document.exitFullscreen) {
-      document.exitFullscreen().then(restoreFocus, restoreFocus);
-    } else {
-      restoreFocus();
-    }
-  }
-  $('#presentation-open').addEventListener('click', openPresentation);
-  $('#presentation-close').addEventListener('click', closePresentation);
-  $('#presentation-prev').addEventListener('click', () => showScene(sceneIndex - 1));
-  $('#presentation-next').addEventListener('click', () => showScene(sceneIndex + 1));
-  $('#presentation-link').addEventListener('click', closePresentation);
-  document.addEventListener('keydown', event => {
-    if (presentation.hidden) return;
-    if (event.key === 'Escape') closePresentation();
-    if (event.key === 'ArrowRight' || event.key === 'PageDown') showScene(sceneIndex + 1);
-    if (event.key === 'ArrowLeft' || event.key === 'PageUp') showScene(sceneIndex - 1);
+  const demo = installPresentation({
+    capture: () => ({ day: activeDay, place: selectedPlace, selected: selectedPlanPlace, plan: renderedPlan }),
+    restore(state) {
+      renderDay(state.day);
+      setPlace(state.place, { focus: false });
+      renderPlan(state.plan);
+      selectPlanPlace(state.selected, { focus: false });
+    },
+    map: () => planMap,
+    mapUpdate: () => pendingPlanMap
   });
 
   renderDay(1);
