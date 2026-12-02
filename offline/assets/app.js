@@ -307,7 +307,7 @@
     const origin = window.TNH_ROUTE_ORIGIN?.get() || null;
     const mapIds = planRoutingIds(ids, origin);
     setDirectionsLink($('#plan-open-directions'), mapIds, planRouteMode, origin);
-    const summary = `${ids.length} ${ids.length === 1 ? 'точка' : ids.length < 5 ? 'точки' : 'точек'} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'} · ${paceLabels[lastPace]}${origin ? ` · старт: ${origin.label}` : ''}`;
+    const summary = `${ids.length} ${ids.length === 1 ? 'точка' : ids.length < 5 ? 'точки' : 'точек'} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'} · ${paceLabels[lastPace]}${origin ? ` · старт: ${origin.label.slice(0, 40)}` : ''}`;
     $('#plan-map-summary').textContent = summary;
     if (!planMap) return;
     const stops = stopsForMap(mapIds, selectedPlanPlace, origin);

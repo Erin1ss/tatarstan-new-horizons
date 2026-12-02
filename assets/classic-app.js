@@ -299,7 +299,7 @@
     const mapIds = planRoutingIds(ids, origin);
     setDirectionsLink($('#plan-open-directions'), mapIds, planRouteMode, origin);
     const summary = `${ids.length} ${ids.length === 1 ? 'точка' : ids.length < 5 ? 'точки' : 'точек'} · ${lastPlanDays} ${lastPlanDays === 1 ? 'день' : 'дня'} · ${paceLabels[lastPace]}`;
-    $('#plan-map-summary').textContent = `${summary}${origin ? ` · старт: ${origin.label}` : ''}`;
+    $('#plan-map-summary').textContent = `${summary}${origin ? ` · старт: ${origin.label.slice(0, 40)}` : ''}`;
     if (!planMap) return;
     const stops = stopsForMap(mapIds, origin);
     if (planRouteMode === 'transit') {
