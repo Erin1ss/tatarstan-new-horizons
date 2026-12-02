@@ -148,12 +148,12 @@ export function installPresentation(app) {
         !app.map().failed && app.map().map.areTilesLoaded(),2200);
       if(ready) {
         const controller=app.map().controller;
-        await controller.start(5400);
-        await until(signal,()=>!controller.isPlaying,6500);
+        controller.startExcerpt();
+        await until(signal,()=>!controller.isPlaying,4800);
       } else {
         showPlate();
         const view=plate.firstElementChild;
-        await animate(signal,reduced()?0:3200,t=>{view.style.transform='scale('+(1+.21*(1-t))+') translateX('+(-3*(1-t))+'%)';});
+        await animate(signal,reduced()?0:2600,t=>{view.style.transform='scale('+(1+.045*(1-t))+') translateX('+(-.8*(1-t))+'%)';});
       }
     } else if(i===4) {
       await frameElement($('#plan-timeline'),signal);

@@ -1,4 +1,4 @@
-import { installPresentation, islandPlan } from './presentation.js';
+import { installPresentation, islandPlan } from './presentation.js?v=2';
 (function () {
   'use strict';
   const data = window.TNH_DATA;
@@ -627,7 +627,7 @@ import { installPresentation, islandPlan } from './presentation.js';
 
   async function initializeMaps() {
     try {
-      routeModule = await import('./map.js?v=23');
+      routeModule = await import('./map.js?v=24');
       const createRouteMap = routeModule.createRouteMap;
       const sharedOptions = {
         onPlaceSelect: id => setPlace(id),

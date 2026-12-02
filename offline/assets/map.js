@@ -209,6 +209,47 @@ class CinematicCameraController {
     return 1;
   }
 
+  startExcerpt() {
+    this.cancel();
+    if (!this.route || !this.metrics.length) return;
+    const length = this.metrics.length;
+    const island = this.stopFractions.find(stop => stop.id === 'sviyazhsk' && stop.progress > 0);
+    const end = island?.progress ?? Math.min(1, 320 / length);
+    const start = Math.max(0, end - 220 / length);
+    const first = pointAt(this.metrics, this.coordinates, start);
+    const last = pointAt(this.metrics, this.coordinates, end);
+    const camera = { zoom: 14.2, pitch: Math.min(42, this.owner.cameraPitch()), bearing: bearingBetween(first,last) };
+    this.map.stop();
+    this.moveCamera({ ...camera, center: first }, 0, true);
+    this.setProgress(start);
+    if (prefersReducedMotion()) {
+      this.setProgress(end);
+      return;
+    }
+
+    this.isPlaying = true;
+    this.owner.setCinematicDetails(true);
+    this.owner.setPlaybackState('playing');
+    this.owner.setStatus('Короткий пролёт по участку маршрута.');
+    const began = performance.now();
+    let previous = began;
+    const follow = now => {
+      if (!this.isPlaying) return;
+      const t = clamp((now - began) / 4000, 0, 1);
+      const progress = start + (end - start) * t * t * (3 - 2 * t);
+      this.setProgress(progress);
+      this.moveCamera({ ...camera, center: pointAt(this.metrics, this.coordinates, progress) }, now - previous);
+      this.owner.updatePlaybackProgress(t);
+      previous = now;
+      if (t < 1) this.frame = requestAnimationFrame(follow);
+      else {
+        this.finish();
+        this.owner.setStatus('Показан участок маршрута.');
+      }
+    };
+    this.frame = requestAnimationFrame(follow);
+  }
+
   async start(duration = null, fullScreen = false) {
     if (this.isPlaying && this.isPaused) {
       this.resume();

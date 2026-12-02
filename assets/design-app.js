@@ -1,2 +1,2 @@
-if (document.documentElement.dataset.design === 'classic') await import('./classic-app.js?v=29');
-else await import('./app.js?v=29');
+if (document.documentElement.dataset.design === 'classic') await import('./classic-app.js?v=30');
+else await import('./app.js?v=30');
