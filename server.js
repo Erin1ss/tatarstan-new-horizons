@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
+const { fetch, ProxyAgent } = require('undici');
 const { places, route } = require('./assets/data.js');
 
 const ROOT = __dirname;
@@ -29,6 +30,8 @@ const PORT = Number(process.env.PORT || 4387);
 const HOST = process.env.HOST || '127.0.0.1';
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+const GROQ_PROXY = process.env.GROQ_PROXY || '';
+const GROQ_PROXY_AGENT = GROQ_PROXY ? new ProxyAgent(GROQ_PROXY) : null;
 const API_ALLOWED_ORIGINS = new Set(['https://erin1ss.github.io']);
 const MAX_BODY = 2_048;
 const buckets = new Map();
@@ -200,11 +203,29 @@ async function generateRoute(params) {
       body: JSON.stringify({
         model: GROQ_MODEL,
         temperature: 0.2,
-        max_completion_tokens: 260,
-        response_format: { type: 'json_object' },
+        reasoning_effort: 'low',
+        include_reasoning: false,
+        max_completion_tokens: 512,
+        response_format: {
+          type: 'json_schema',
+          json_schema: {
+            name: 'route_plan',
+            strict: true,
+            schema: {
+              type: 'object',
+              properties: {
+                stopIds: { type: 'array', items: { type: 'string', enum: catalog.map(place => place.id) } },
+                explanation: { type: 'string' }
+              },
+              required: ['stopIds', 'explanation'],
+              additionalProperties: false
+            }
+          }
+        },
         messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(input) }]
       }),
-      signal: controller.signal
+      signal: controller.signal,
+      ...(GROQ_PROXY_AGENT ? { dispatcher: GROQ_PROXY_AGENT } : {})
     });
     if (!response.ok) {
       const errorPayload = await response.json().catch(() => null);
@@ -319,6 +340,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => console.log(`Tatarstan atlas listening on ${HOST}:${PORT}; Groq ${GROQ_API_KEY ? 'configured' : 'disabled'}`));
+server.listen(PORT, HOST, () => console.log(`Tatarstan atlas listening on ${HOST}:${PORT}; Groq ${GROQ_API_KEY ? 'configured' : 'disabled'}${GROQ_PROXY_AGENT ? ' via proxy' : ''}`));
 server.on('clientError', (_error, socket) => socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'));
 process.on('uncaughtException', error => { console.error(`Uncaught exception: ${error.name || 'Error'}`); server.close(() => process.exit(1)); });
