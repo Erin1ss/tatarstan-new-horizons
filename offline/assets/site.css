@@ -474,3 +474,33 @@ body.presentation-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.republic-flag {
+  display: inline-block;
+  width: 27px;
+  height: 13.5px;
+  margin-inline-end: 10px;
+  vertical-align: -.16em;
+  background: linear-gradient(to bottom, #009a49 0 46.43%, white 46.43% 53.57%, #dc2034 53.57% 100%);
+  outline: 1px solid #fff6;
+}
+.site-footer#sources {
+  border-top: 20px solid transparent;
+  position: relative;
+}
+.site-footer#sources::before {
+  content: "";
+  position: absolute;
+  inset: -20px 0 auto;
+  height: 20px;
+  background: #193e34 url("tulip-border.svg") repeat-x center / auto 18px;
+  pointer-events: none;
+}
+.interlude__copy::before {
+  content: "";
+  display: block;
+  width: 86px;
+  height: 20px;
+  margin-bottom: 12px;
+  background: url("tulip-border.svg") no-repeat center / contain;
+}
