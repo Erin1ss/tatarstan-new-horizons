@@ -526,3 +526,35 @@ body.presentation-open { overflow: hidden; }
     transform: translate(50%, -50%) rotate(-90deg);
   }
 }
+
+.map-emblem-title {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+}
+.map-zilant {
+  width: clamp(36px, 4vw, 54px);
+  height: auto;
+}
+.map-panel__top,
+.plan-map__foot {
+  border-image: none;
+}
+#route .map-panel__top,
+#planner .plan-map__foot {
+  background-image: url("tulip-border.svg");
+  background-position: center bottom;
+  background-size: 64px 14px;
+  background-repeat: repeat-x;
+  padding-bottom: 18px;
+}
+#route-title::after,
+#planner-title::after,
+.notes-heading h2::after {
+  content: "";
+  display: block;
+  width: clamp(74px, 8vw, 106px);
+  height: 24px;
+  margin-top: 12px;
+  background: url("tulip-border.svg") no-repeat left center / contain;
+}

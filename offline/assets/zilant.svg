@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80">
+  <title>Зилант</title>
+  <!-- Raised wing and its gilded ribs -->
+  <path fill="#ac4938" stroke="#743e31" stroke-linejoin="round" d="M44 49Q40 25 36 8q18 5 31 16l-7 1q14 3 21 14-16-5-21 4-9-5-16 6Z"/>
+  <path fill="none" stroke="#d8ae6b" stroke-width="1.8" d="M44 46 39 13q13 8 21 29M39 13q18 9 28 20"/>
+  <!-- A crested serpent with a raised head and curled tail -->
+  <path fill="#204039" d="M5 33 16 26l4-7 4 5 10-2-4 6 6 1-5 5q-5 9 4 12 9 2 17-2 12-5 19 3 10 13 17 4 5-7-2-11l-3 4-3-13 12 5-4 1q13 6 6 19-9 13-25 3-10-6-16 1l4 9 8 3-13 1-8-12-9 1-6 10-13 1 4-4 5-1 3-10Q15 52 21 38l4-7-10 5-9 1Z"/>
+  <path fill="#bc8a45" d="m15 13 5 3 1-9 5 8 6-5-4 10-12 1Z"/>
+  <circle cx="23" cy="27.5" r="1.5" fill="#eed698"/>
+  <path fill="none" stroke="#b94d39" stroke-width="1.7" d="M14 37q-7 6-12 1"/>
+</svg>
