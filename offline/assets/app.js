@@ -431,9 +431,11 @@
     const remoteExtras = remoteCandidates.filter(id => !remoteHighlights.includes(id));
     const suggestions = [...cityOptions, ...remoteHighlights, ...remoteExtras];
     const chosen = new Set(mandatory);
+    const plannedDayCount = ids => Math.ceil(ids.filter(id => !outsideIds.has(id)).length / stopsPerDay) + new Set(ids.map(id => outsideRegion[id]).filter(Boolean)).size;
     for (const id of suggestions) {
       if (chosen.size >= Math.max(capacity, mandatory.length)) break;
-      chosen.add(id);
+      const candidate = new Set([...chosen, id]);
+      if (plannedDayCount([...candidate]) <= days) chosen.add(id);
     }
     let ids = placeOrder.filter(id => chosen.has(id));
     if (!ids.length) ids = placeOrder.filter(id => !outsideIds.has(id) && !excluded.has(id)).slice(0, 2);

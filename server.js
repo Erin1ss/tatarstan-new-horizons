@@ -4,7 +4,6 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const zlib = require('node:zlib');
 const { fetch, ProxyAgent } = require('undici');
 const { places, route } = require('./assets/data.js');
 
@@ -37,11 +36,6 @@ const MAX_BODY = 2_048;
 const buckets = new Map();
 const cache = new Map();
 const globalRequestTimes = [];
-const MIME = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.md': 'text/plain; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8'
-};
 
 function send(res, status, payload, extra = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
@@ -279,8 +273,7 @@ function securityHeaders() {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://tiles.openfreemap.org https://services.arcgisonline.com https://tiles.mapterhorn.com https://routing.openstreetmap.de https://nominatim.openstreetmap.org; worker-src 'self' blob:; frame-src 'none'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
+    'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'"
   };
 }
 
@@ -288,17 +281,20 @@ const server = http.createServer(async (req, res) => {
   Object.entries(securityHeaders()).forEach(([name, value]) => res.setHeader(name, value));
   try {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname === '/api/status' || url.pathname === '/api/route') {
-      if (!apiOriginAllowed(req)) return send(res, 403, { error: 'Origin not allowed' });
-      applyApiCors(req, res);
-      if (req.method === 'OPTIONS') {
-        return res.writeHead(204, { 'Cache-Control': 'no-store', 'Content-Length': '0' }).end();
-      }
+    const isStatusPath = url.pathname === '/api/status';
+    const isRoutePath = url.pathname === '/api/route';
+    if (!isStatusPath && !isRoutePath) return send(res, 404, { error: 'Not found' });
+    if (!apiOriginAllowed(req)) return send(res, 403, { error: 'Origin not allowed' });
+    applyApiCors(req, res);
+    if (req.method === 'OPTIONS') {
+      return res.writeHead(204, { 'Cache-Control': 'no-store', 'Content-Length': '0' }).end();
     }
-    if (req.method === 'GET' && url.pathname === '/api/status') {
+    if (isStatusPath) {
+      if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, OPTIONS' });
       return send(res, 200, { groqConfigured: Boolean(GROQ_API_KEY), model: GROQ_MODEL });
     }
-    if (req.method === 'POST' && url.pathname === '/api/route') {
+    if (isRoutePath) {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' }, { Allow: 'POST, OPTIONS' });
       if (!GROQ_API_KEY) return send(res, 503, { error: 'Groq не настроен' });
       if (Number(req.headers['content-length'] || 0) > MAX_BODY) return send(res, 413, { error: 'Запрос слишком большой' });
       if (!rateLimit(req, res)) return;
@@ -312,42 +308,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 502, { error: 'ИИ временно недоступен' });
       }
     }
-    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' });
-    const decoded = decodeURIComponent(url.pathname);
-    const requested = decoded === '/' ? '/index.html' : decoded;
-    const relative = path.posix.normalize(requested).replace(/^\/+/, '');
-    const allowedRootFiles = new Set(['index.html', 'README.md', 'SOURCES.md', 'DESIGN_RESEARCH.md']);
-    const isAsset = relative.startsWith('assets/') && !relative.split('/').some(part => part.startsWith('.'));
-    if (!allowedRootFiles.has(relative) && !isAsset) return send(res, 404, { error: 'Not found' });
-    const absolute = path.resolve(ROOT, relative);
-    if (!absolute.startsWith(`${ROOT}${path.sep}`)) return send(res, 403, { error: 'Forbidden' });
-    let file = absolute;
-    try {
-      if (!fs.statSync(file).isFile()) file = path.join(file, 'index.html');
-    } catch { return send(res, 404, { error: 'Not found' }); }
-    const content = fs.readFileSync(file);
-    const extension = path.extname(file).toLowerCase();
-    const contentType = MIME[extension] || 'application/octet-stream';
-    // Let the fronting Nginx handle HTML compression; compressing it here too
-    // can produce truncated responses when both layers negotiate gzip.
-    const compressible = /^(?:text\/(?:css|javascript|plain)|application\/(?:javascript|json|geo\+json))/.test(contentType);
-    const acceptsGzip = String(req.headers['accept-encoding'] || '').split(',').some((entry) => {
-      const [encoding, ...parameters] = entry.trim().split(';');
-      if (encoding.toLowerCase() !== 'gzip') return false;
-      const quality = parameters.map((item) => item.trim()).find((item) => item.startsWith('q='));
-      return !quality || Number(quality.slice(2)) > 0;
-    });
-    const body = compressible && content.length >= 1024 && acceptsGzip ? zlib.gzipSync(content) : content;
-    const cacheControl = ['.html', '.css', '.js', '.mjs'].includes(extension) ? 'no-cache' : 'public, max-age=3600';
-    res.writeHead(200, {
-      'Content-Type': contentType,
-      'Cache-Control': cacheControl,
-      ...(compressible ? { Vary: 'Accept-Encoding' } : {}),
-      ...(body === content ? {} : { 'Content-Encoding': 'gzip' }),
-      'Content-Length': body.length
-    });
-    if (req.method === 'HEAD') return res.end();
-    return res.end(body);
+    return send(res, 404, { error: 'Not found' });
   } catch (error) {
     if (error instanceof URIError) return send(res, 400, { error: 'Invalid path' });
     console.error(`Request failed: ${error.name || 'Error'}`);
@@ -355,6 +316,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => console.log(`Tatarstan atlas listening on ${HOST}:${PORT}; Groq ${GROQ_API_KEY ? 'configured' : 'disabled'}${GROQ_PROXY_AGENT ? ' via proxy' : ''}`));
+server.listen(PORT, HOST, () => console.log(`Tatarstan Groq API listening on ${HOST}:${PORT}; Groq ${GROQ_API_KEY ? 'configured' : 'disabled'}${GROQ_PROXY_AGENT ? ' via proxy' : ''}`));
 server.on('clientError', (_error, socket) => socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'));
 process.on('uncaughtException', error => { console.error(`Uncaught exception: ${error.name || 'Error'}`); server.close(() => process.exit(1)); });
