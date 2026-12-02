@@ -551,7 +551,7 @@
     $('#planner-status').textContent = 'Сверяем предпочтения с объектами из базы.';
     const remote = await routeRequest(params);
     const plan = { ...(remote || pickLocalRoute(params)), days: params.days, pace: params.pace, transport: params.transport };
-    if (!remote && liveAI) $('#planner-status').textContent = 'Groq временно недоступен · показан локальный подбор';
+    if (!remote && liveAI) $('#planner-status').textContent = 'Groq недоступен · показан локальный подбор';
     renderPlan(plan, true);
     if (window.matchMedia('(max-width: 860px)').matches) window.setTimeout(() => scrollToId('plan-result'), 50);
     button.disabled = false;
@@ -682,8 +682,8 @@
   initializeMaps();
   if (hasRouteApi()) {
     fetch(routeApiUrl('/api/status')).then(response => response.ok ? response.json() : null).then(status => {
-      liveAI = Boolean(status?.groqReady);
-      if (liveAI) $('#planner-status').textContent = 'Groq подключён · локальный резервный подбор сохранён';
+      liveAI = Boolean(status?.groqConfigured);
+      if (liveAI) $('#planner-status').textContent = 'Groq настроен · при сбое сработает локальный подбор';
     }).catch(() => {});
   }
 })();

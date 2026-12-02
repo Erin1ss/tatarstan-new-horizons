@@ -206,7 +206,11 @@ async function generateRoute(params) {
       }),
       signal: controller.signal
     });
-    if (!response.ok) throw new Error(`Groq ${response.status}`);
+    if (!response.ok) {
+      const errorPayload = await response.json().catch(() => null);
+      const providerCode = errorPayload?.error?.code || errorPayload?.error?.type || '';
+      throw Object.assign(new Error(`Groq ${response.status}`), { providerCode });
+    }
     const result = await response.json();
     const raw = result?.choices?.[0]?.message?.content;
     if (typeof raw !== 'string' || raw.length > 2_500) throw new Error('Invalid model response');
@@ -218,6 +222,20 @@ async function generateRoute(params) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+function safeRouteFailureCode(error) {
+  const message = error instanceof Error ? error.message : '';
+  if (/^Groq \d{3}$/.test(message)) {
+    const status = message.toLowerCase().replace(' ', '-');
+    const code = typeof error.providerCode === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(error.providerCode)
+      ? error.providerCode.toLowerCase()
+      : '';
+    return code ? `${status}:${code}` : status;
+  }
+  if (message === 'Invalid model response') return 'invalid-model-response';
+  if (message === 'Route validation failed') return 'route-validation-failed';
+  return error?.name || 'Error';
 }
 
 function securityHeaders() {
@@ -242,7 +260,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (req.method === 'GET' && url.pathname === '/api/status') {
-      return send(res, 200, { groqReady: Boolean(GROQ_API_KEY), model: GROQ_MODEL });
+      return send(res, 200, { groqConfigured: Boolean(GROQ_API_KEY), model: GROQ_MODEL });
     }
     if (req.method === 'POST' && url.pathname === '/api/route') {
       if (!GROQ_API_KEY) return send(res, 503, { error: 'Groq не настроен' });
@@ -254,7 +272,7 @@ const server = http.createServer(async (req, res) => {
       try { return send(res, 200, await generateRoute(params)); }
       catch (error) {
         // Do not log prompts, IP addresses, headers, or secret-bearing errors.
-        console.error(`Route generation failed: ${error.name || 'Error'}`);
+        console.error(`Route generation failed: ${safeRouteFailureCode(error)}`);
         return send(res, 502, { error: 'ИИ временно недоступен' });
       }
     }
