@@ -46,3 +46,11 @@
 - Калфаки, тюбетейки и кожаная мозаика: [коллекции Национального музея РТ](https://tatmuseum.ru/kollektsii/).
 - Современный берег и общественное пространство: [Стратегия развития Казанки](https://institute.tatar/kazanka), [Культура.РФ](https://www.culture.ru/institutes/92882/naberezhnaya-reki-kazanki).
 - Границы объекта ЮНЕСКО в Свияжске: [Успенский собор и монастырь](https://whc.unesco.org/en/list/1525/).
+
+### Фотографии для остановки «Татарский костюм»
+
+- [Казанский женский костюм XIX века](https://commons.wikimedia.org/wiki/File:Tatar_costume_Kazan_townswoman_(2022-08-02)_01.jpg) и [ичиги, музей «Казан арты»](https://commons.wikimedia.org/wiki/File:Tatar_leather_boots_(2024-06-07).jpg): Вячеслав Кириллин, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Использованы уменьшенные фотографии.
+- [Тюбетейка начала XX века](https://commons.wikimedia.org/wiki/File:Тюбетейка_-_мужской_головной_убор_-_татары_-_нач_20_в.jpg): Александр Сигачёв, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Использована уменьшенная фотография.
+- [Татарская этнография и предметы одежды](https://tatmuseum.ru/kollektsii/), [показ калфаков и ичигов](https://tatmuseum.ru/news/muzey-pokazal-zhizn-tatarskikh-zhenshchin-epokhi-moderna/) — Национальный музей Республики Татарстан.
+
+- [Казанские татары, 1870](https://commons.wikimedia.org/wiki/File:Tatars_of_Kazan.jpg): Герман Лёкке, опубликовано в издании А. Ф. Риттиха «Казанская губерния»; общественное достояние.

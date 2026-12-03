@@ -17,7 +17,7 @@ export function savedPresentationRoute(ids,mode,origin) {
 const $ = selector => document.querySelector(selector);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const smooth = t => t*t*(3-2*t);
-const names = ['Знакомство', 'Свияжск и ЮНЕСКО', 'Слобода и настройка поездки', 'Путь от гимназии № 122', 'Казань: от слободы к набережной', 'Свободный просмотр'];
+const names = ['Знакомство', 'Свияжск и ЮНЕСКО', 'Костюм на карте Слободы', 'Настройка поездки', 'Путь от гимназии № 122', 'Казань: от слободы к набережной', 'Свободный просмотр'];
 
 function animate(signal, duration, draw) {
   return new Promise((resolve, reject) => {
@@ -49,6 +49,7 @@ export function installPresentation(app) {
   function cleanScene() {
     scene?.abort();
     app.map()?.controller?.cancel(true);
+    app.costumePresentation(false);
     plate?.remove(); plate = null;
     cultureNote?.remove(); cultureNote = null;
     if ($('#plan-map-stage').classList.contains('demo-map-stage')) mapStage(false);
@@ -156,8 +157,9 @@ export function installPresentation(app) {
       await frameElement($('#route'),signal,true);
       await click('#day-tab-1',signal);
       await click('#stop-list [data-stop-id="sloboda"]',signal);
-      hideCursor(); await frameElement($('#place-detail'),signal);
-      await animate(signal,reduced()?0:2300,()=>{});
+      hideCursor(); app.costumePresentation(true);
+      await frameElement($('#map-stage'),signal);
+    } else if(i===3) {
       const initial=['kremlin','sviyazhsk','embankment'];
       for(const field of form.querySelectorAll('[name=mustVisit],[name=exclude]')) {
         field.checked=field.name==='mustVisit' && initial.includes(field.value);
@@ -177,7 +179,7 @@ export function installPresentation(app) {
         window.TNH_ROUTE_ORIGIN.set(schoolOrigin);
       });
       hideCursor(); await frameElement(selection,signal);
-    } else if(i===3) {
+    } else if(i===4) {
       await click('.planner-submit',signal); hideCursor();
       await frameElement($('#plan-map-stage'),signal);
       if(!await until(signal,()=>!$('.planner-submit').disabled,7500)) throw Error('Planner timeout');
@@ -197,7 +199,7 @@ export function installPresentation(app) {
         const view=plate.firstElementChild;
         await animate(signal,reduced()?0:12000,t=>{view.style.transform='scale('+(1+.025*(1-t))+') translateX('+(-.8*(1-t))+'%)';});
       }
-    } else if(i===4) {
+    } else if(i===5) {
       await frameElement($('#plan-timeline'),signal);
       const stop=$('#plan-timeline [data-stop-id="embankment"]') || $('#plan-timeline [data-stop-id]');
       await click(stop,signal);
@@ -213,7 +215,7 @@ export function installPresentation(app) {
   }
   async function go(to, restart=false) {
     if(!session || (busy&&!restart) || to<0) return;
-    if(to>=5){exit();return;}
+    if(to>=6){exit();return;}
     cleanScene();
     if(restart){restore(checkpoints[0]);checkpoints.length=1;}
     scene=new AbortController();const {signal}=scene;
@@ -222,7 +224,8 @@ export function installPresentation(app) {
     try {
       if(backwards && checkpoints[to+1]) {
         const saved=checkpoints[to+1];restore(saved);
-        if(to===3){mapStage(true);if(saved.offline)showPlate();showCultureNote();}
+        if(to===2)app.costumePresentation(true);
+        if(to===4){mapStage(true);if(saved.offline)showPlate();showCultureNote();}
       } else {
         await perform(to,signal);
         signal.throwIfAborted();

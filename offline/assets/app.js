@@ -1,10 +1,12 @@
-import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=5';
+import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=6';
+import { installCostumeStop } from './culture-map.js?v=1';
 (function () {
   'use strict';
   const data = window.TNH_DATA;
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
   const places = data.places;
+  const costume = installCostumeStop($('#map-stage'), () => setPlace('sloboda'));
   const routeApiBase = location.hostname === 'erin1ss.github.io' ? 'https://ervietpasta.top/tatarstan-new-horizons-api' : '';
   const routeApiUrl = path => `${routeApiBase}${path}`;
   let activeDay = 1;
@@ -59,6 +61,7 @@ import { installPresentation, schoolPlan, savedPresentationRoute } from './prese
     const place = places[id];
     if (!place) return;
     selectedPlace = id;
+    costume.select(id, activeDay);
     $('#place-image').src = place.image;
     $('#place-image').alt = place.alt;
     $('#place-tag').textContent = place.tag;
@@ -949,6 +952,7 @@ import { installPresentation, schoolPlan, savedPresentationRoute } from './prese
   scheduleNavUpdate();
 
   const demo = installPresentation({
+    costumePresentation: enabled => costume.presentation(enabled),
     capture: () => ({ day: activeDay, place: selectedPlace, selected: selectedPlanPlace, plan: renderedPlan }),
     restore(state) {
       renderDay(state.day);
