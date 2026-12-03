@@ -17,7 +17,7 @@ export function savedPresentationRoute(ids,mode,origin) {
 const $ = selector => document.querySelector(selector);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const smooth = t => t*t*(3-2*t);
-const names = ['Знакомство', 'Остров-град', 'Настройка поездки', 'Путь от гимназии № 122', 'Поездка по Казани', 'Свободный просмотр'];
+const names = ['Знакомство', 'Свияжск и ЮНЕСКО', 'Слобода и настройка поездки', 'Путь от гимназии № 122', 'Казань: от слободы к набережной', 'Свободный просмотр'];
 
 function animate(signal, duration, draw) {
   return new Promise((resolve, reject) => {
@@ -38,7 +38,7 @@ function animate(signal, duration, draw) {
 
 export function installPresentation(app) {
   const trigger = $('#presentation-open'), form = $('#planner-form');
-  let session, scene, hud, pointer, shutter, plate, highlight, index, busy;
+  let session, scene, hud, pointer, shutter, plate, cultureNote, highlight, index, busy;
   let checkpoints = [], pos = { x: 0, y: 0 };
   const cleanHover = () => { highlight?.removeAttribute('data-demo-target'); highlight = null; };
   function hideCursor() { cleanHover(); pointer.classList.remove('visible','press'); }
@@ -50,6 +50,7 @@ export function installPresentation(app) {
     scene?.abort();
     app.map()?.controller?.cancel(true);
     plate?.remove(); plate = null;
+    cultureNote?.remove(); cultureNote = null;
     if ($('#plan-map-stage').classList.contains('demo-map-stage')) mapStage(false);
     hideCursor();
   }
@@ -130,6 +131,18 @@ export function installPresentation(app) {
     plate.innerHTML='<div><img src="assets/presentation-gymnasium.webp" alt=""><object type="image/svg+xml" data="assets/presentation-gymnasium-route.svg" aria-label="Автомобильный маршрут от Гимназии № 122 до набережной Казанки" tabindex="-1"></object></div><figcaption>Гимназия № 122 — набережная Казанки · 8,5 км<br><small>Esri · Vantor · Earthstar Geographics · GIS User Community · маршрут © OpenStreetMap</small></figcaption>';
     $('#plan-map-stage').append(plate);
   }
+  function showCultureNote() {
+    cultureNote?.remove();
+    cultureNote=document.createElement('aside');
+    cultureNote.className='demo-culture-note';
+    cultureNote.setAttribute('aria-label','Связь маршрута с жителями Казани');
+    const label=document.createElement('strong');
+    label.textContent='Казанцы · сегодня';
+    const text=document.createElement('p');
+    text.textContent='От старой Казани к современному берегу: здесь прогулки, спорт и встречи у воды стали частью городской жизни.';
+    cultureNote.append(label,text);
+    $('#plan-map-stage').append(cultureNote);
+  }
   async function perform(i,signal) {
     if(i===0) {
       $('#day-tab-1').click();
@@ -140,6 +153,11 @@ export function installPresentation(app) {
       await click('#stop-list [data-stop-id="monastery"]',signal);
       hideCursor(); await frameElement($('#place-detail'),signal);
     } else if(i===2) {
+      await frameElement($('#route'),signal,true);
+      await click('#day-tab-1',signal);
+      await click('#stop-list [data-stop-id="sloboda"]',signal);
+      hideCursor(); await frameElement($('#place-detail'),signal);
+      await animate(signal,reduced()?0:2300,()=>{});
       const initial=['kremlin','sviyazhsk','embankment'];
       for(const field of form.querySelectorAll('[name=mustVisit],[name=exclude]')) {
         field.checked=field.name==='mustVisit' && initial.includes(field.value);
@@ -164,6 +182,7 @@ export function installPresentation(app) {
       await frameElement($('#plan-map-stage'),signal);
       if(!await until(signal,()=>!$('.planner-submit').disabled,7500)) throw Error('Planner timeout');
       mapStage(true);
+      showCultureNote();
       let mapped=false;
       const update=app.mapUpdate();
       Promise.resolve(update).then(()=>{mapped=true;},()=>{});
@@ -203,7 +222,7 @@ export function installPresentation(app) {
     try {
       if(backwards && checkpoints[to+1]) {
         const saved=checkpoints[to+1];restore(saved);
-        if(to===3){mapStage(true);if(saved.offline)showPlate();}
+        if(to===3){mapStage(true);if(saved.offline)showPlate();showCultureNote();}
       } else {
         await perform(to,signal);
         signal.throwIfAborted();

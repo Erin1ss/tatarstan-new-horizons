@@ -22,3 +22,9 @@
 .demo-active #plan-map-stage.demo-map-stage { position:fixed; z-index:9988; inset:0; width:auto; height:auto; max-width:none; max-height:none; margin:0; border:0; border-radius:0; isolation:isolate; }
 .demo-map-stage .demo-road figcaption { bottom:max(14px,env(safe-area-inset-bottom)); left:16px; max-width:calc(100% - 255px); }
 @media(max-width:640px){.demo-map-stage .demo-road figcaption{bottom:76px;max-width:calc(100% - 32px)}}
+
+.demo-culture-note { position:absolute; z-index:9; top:max(16px,env(safe-area-inset-top)); right:max(16px,env(safe-area-inset-right)); width:min(340px,calc(100% - 32px)); padding:12px 16px; border:1px solid #e4dcc0; border-radius:11px; background:#faf8ec; color:#18392e; box-shadow:0 6px 24px #17261c44; pointer-events:none; animation:demo-note-in .35s ease-out both; }
+.demo-culture-note strong { font:700 12px/1.3 var(--sans); letter-spacing:.075em; text-transform:uppercase; }
+.demo-culture-note p { margin:5px 0 0; font:500 14px/1.42 var(--sans); }
+@keyframes demo-note-in { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:reduce){.demo-culture-note { animation:none; }}

@@ -69,6 +69,18 @@ import { installPresentation, schoolPlan, savedPresentationRoute } from './prese
     $('#place-title').textContent = place.name;
     $('#place-description').textContent = place.description;
     $('#place-source').href = place.source;
+    const culture = $('#place-culture');
+    if (culture) {
+      const detail = place.culture;
+      culture.hidden = !detail;
+      $('#place-culture-label').textContent = detail?.label ?? '';
+      $('#place-culture-text').textContent = detail?.text ?? '';
+      const link = $('#place-culture-link');
+      link.hidden = !detail?.link;
+      if (detail?.link) link.href = detail.link;
+      else link.removeAttribute('href');
+      link.textContent = detail?.linkLabel ?? '';
+    }
     $('#map-selected').textContent = place.name;
     $$('[data-stop-id]').forEach(stop => stop.classList.toggle('is-active', stop.dataset.stopId === id));
     primaryMap?.setSelectedPlace(id);

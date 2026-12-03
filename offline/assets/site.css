@@ -558,3 +558,10 @@ body.presentation-open { overflow: hidden; }
   margin-top: 12px;
   background: url("tulip-border.svg") no-repeat left center / contain;
 }
+
+.place-culture { margin: 15px 0 11px; padding: 11px 14px; border-inline-start: 2px solid currentColor; background: rgba(124, 101, 57, .09); border-radius: 0 9px 9px 0; }
+.place-culture[hidden], .place-culture a[hidden] { display: none; }
+.place-culture strong { display: block; font-size: 13px; letter-spacing: .045em; }
+.place-culture p { font: 400 14px/1.48 var(--sans); margin: 4px 0; }
+.place-culture a { display: inline-block; color: inherit; text-decoration: underline; text-underline-offset: .16em; font-size: 13px; }
+#route .place-culture { color: #f0eece; background: rgba(245, 241, 208, .08); }
