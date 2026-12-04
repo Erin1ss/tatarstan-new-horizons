@@ -567,33 +567,44 @@ body.presentation-open { overflow: hidden; }
 #route .place-culture { color: #f0eece; background: rgba(245, 241, 208, .08); }
 
 /* Documentary culture stop, above the live map and the offline plate. */
-.costume-map-pin,.costume-map-card{font-family:var(--sans);color:#182b23}
-.costume-map-pin[hidden],.costume-map-card[hidden],.costume-map-close[hidden]{display:none}
-.costume-map-pin{position:absolute;z-index:7;inset:12px auto auto 12px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 13px;border:1px solid #d6aa59;border-radius:99px;background:#fff7e6;box-shadow:0 6px 20px #13291e4f;font-weight:750;font-size:13px;cursor:pointer}
-.costume-map-pin__dot{width:12px;height:12px;flex:none;border:3px solid #f4cb82;border-radius:50%;background:#a74130}
-.costume-map-card{position:absolute;z-index:8;inset:61px auto auto 12px;width:min(460px,calc(100% - 24px));max-height:calc(100% - 73px);overflow:auto;overscroll-behavior:contain;padding:clamp(10px,2.4vw,16px);border:1px solid #dfb05b;border-radius:17px;background:#fffbef;box-shadow:0 9px 36px #152b1d68;animation:costume-map-in .32s cubic-bezier(.15,.75,.22,1) both;text-align:left}
-.costume-map-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
-.costume-map-card header p{margin:0 0 3px;color:#8b4028;font-size:10px;font-weight:800;letter-spacing:.08em}
-.costume-map-card h3{margin:0;font:650 clamp(20px,3vw,31px)/1.03 var(--serif);color:inherit}
-.costume-map-close{min-width:44px;min-height:44px;padding:0;border:1px solid #c8bda2;border-radius:50%;background:#fffaf0;color:inherit;font-size:24px;line-height:1;cursor:pointer}
-.costume-map-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:12px}
-.costume-map-picture{display:grid;place-items:center;min-width:0;height:clamp(94px,19vh,162px);overflow:hidden;border-radius:10px;background:#243831}
+/* Keep the exhibit in the same layout as the route heading and controls. */
+.costume-map-exhibit{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:0;pointer-events:none}
+.map-stage>.costume-map-exhibit{position:absolute;z-index:6;inset:12px auto auto 12px;width:min(410px,calc(100% - 24px));max-height:calc(100% - 24px)}
+.map-cinema-ui.map-cinema-ui--exhibit{justify-content:flex-start;gap:6px}
+.map-cinema-ui.map-cinema-ui--exhibit:has(.costume-map-card:not([hidden])){bottom:62px}
+.map-cinema-ui--exhibit>:is(.map-cinema-ui__head,.map-cinema-ui__transit,.map-cinema-ui__controls){flex-shrink:0}
+.map-cinema-ui--exhibit>.map-cinema-ui__controls{margin-top:auto}
+.map-cinema-ui--exhibit>.costume-map-exhibit{width:calc(100% - 54px);max-width:410px;flex:0 1 auto}
+.map-cinema-ui--exhibit .map-cinema-ui__place strong{white-space:normal;overflow-wrap:anywhere;line-height:1.12}
+.costume-map-pin,.costume-map-card{font-family:var(--sans);color:var(--ink);pointer-events:auto}
+.costume-map-exhibit:not(:has(>:not([hidden]))),.costume-map-pin[hidden],.costume-map-card[hidden],.costume-map-close[hidden]{display:none}
+.costume-map-exhibit .costume-map-pin{display:inline-flex;flex:none;align-items:center;justify-content:space-between;gap:12px;min-height:44px;max-width:100%;padding:5px 10px 5px 11px;border:1px solid #c7c8b7;border-inline-start:3px solid #904b38;border-radius:4px;background:#f8f6ec;color:#26382d;font:600 13px/1.2 var(--sans);text-align:left;cursor:pointer}
+.costume-map-pin svg{width:14px;height:14px;flex:none}
+.costume-map-pin[aria-expanded=true] svg{transform:rotate(180deg)}
+.costume-map-pin:not([hidden]):hover{background:#eeeee3;color:#19352a}
+.costume-map-pin[hidden]{display:none}
+.costume-map-card{width:100%;min-height:0;overflow:auto;overscroll-behavior:contain;padding:clamp(10px,2.4vw,16px);border:1px solid #c7c8b7;border-radius:5px;background:#f8f6ec;text-align:left}
+.costume-map-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:8px}
+.costume-map-card header p{margin:0 0 3px;color:#625b4b;font-size:10px;font-weight:600;letter-spacing:.045em}
+.costume-map-card h3{margin:0;font:500 clamp(20px,3vw,29px)/1.07 var(--serif);color:inherit}
+.costume-map-card .costume-map-close{flex:none;min-width:44px;min-height:44px;padding:0;border:1px solid #c7c8b7;border-radius:4px;background:transparent;color:inherit;font:22px/1 var(--sans);cursor:pointer}
+.costume-map-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:10px}
+.costume-map-picture{display:grid;place-items:center;min-width:0;height:clamp(90px,18vh,154px);overflow:hidden;border-radius:2px;background:#293b32}
 .costume-map-picture img{width:100%;height:100%;object-fit:contain;min-height:0}
 .costume-map-copy{min-width:0}
-.costume-map-info strong{display:block;color:#182b23;font-size:15px;line-height:1.15}
+.costume-map-info strong{display:block;color:var(--ink);font-size:14px;line-height:1.2}
 .costume-map-info p{margin:5px 0 6px;font-size:13px;line-height:1.36;overflow-wrap:anywhere}
 .costume-map-credit{display:block;color:#465147;font-size:10px;line-height:1.25}
 .costume-map-credit a{color:inherit;text-decoration:underline}
-.costume-map-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
-.costume-map-tabs button{min-width:0;min-height:44px;padding:5px 3px;border:1px solid #c9c4a9;border-radius:8px;background:#fffaf0;color:#253b2d;font:700 12px/1.15 var(--sans);cursor:pointer}
-.costume-map-tabs button[aria-pressed=true]{background:#244537;color:#fff4d8;border-color:#244537}
-.costume-map-stage--focus .costume-map-pin{visibility:hidden}
-.costume-map-stage--focus .costume-map-card{inset:12px 12px auto auto;max-height:calc(100% - 28px);width:min(490px,calc(100% - 24px));border-width:2px;box-shadow:0 8px 30px #152b1d75,0 0 0 3px #f4cb8266}
-.costume-map-stage--focus .costume-map-picture{height:clamp(105px,23vh,220px)}
-@media(max-width:620px){
-  .costume-map-info p{font-size:12px}.costume-map-body{gap:8px}
-  .costume-map-stage--focus .costume-map-card{max-height:calc(100% - 76px)}
+.costume-map-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;margin-top:8px;border-top:1px solid #d4d1c2}
+.costume-map-card .costume-map-tabs button{min-width:0;min-height:44px;padding:5px 2px;border:0;border-bottom:1px solid #d4d1c2;border-radius:0;background:transparent;color:#26382d;font:600 12px/1.15 var(--sans);text-align:left;cursor:pointer}
+.costume-map-card .costume-map-tabs button[aria-pressed=true]{color:#763e31;border-bottom:2px solid #904b38}
+.costume-map-card .costume-map-tabs button:hover,.costume-map-card .costume-map-close:not([hidden]):hover{color:#19352a;background:#eeeee3}
+.costume-map-exhibit :focus-visible{outline:2px solid #345f4a;outline-offset:-3px}
+.costume-map-stage--focus .costume-map-pin{display:none}
+.costume-map-stage--focus .costume-map-picture{height:clamp(96px,21vh,202px)}
+@media(max-width:640px){
+  .costume-map-info p{font-size:12px}
+  .costume-map-body{gap:7px}
 }
-@keyframes costume-map-in{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.costume-map-card{animation:none}}
 .demo-active:has(.costume-map-stage--focus) .demo-shutter{pointer-events:none}

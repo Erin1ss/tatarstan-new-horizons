@@ -21,7 +21,7 @@ export function installCostumeStop(stage, onSelect) {
   button.className = 'costume-map-pin';
   button.setAttribute('aria-controls', 'costume-map-card');
   button.setAttribute('aria-expanded', 'false');
-  button.innerHTML = '<span class="costume-map-pin__dot" aria-hidden="true"></span><span>Татарский костюм</span>';
+  button.innerHTML = '<span>Татарский костюм</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const card = document.createElement('section');
   card.id = 'costume-map-card'; card.className = 'costume-map-card'; card.hidden = true;
   card.setAttribute('aria-labelledby', 'costume-map-title');
@@ -67,14 +67,23 @@ export function installCostumeStop(stage, onSelect) {
       show((current+exhibits.length+(event.key==='ArrowRight'?1:-1))%exhibits.length);tabs[current].focus();
     }
   });
-  stage.append(button,card);
+  const exhibit = document.createElement('div');
+  exhibit.className = 'costume-map-exhibit';
+  exhibit.append(button,card);
+  stage.append(exhibit);
   return {
+    attach(overlay) {
+      const header = overlay?.querySelector('.map-cinema-ui__head');
+      if (!header) return;
+      overlay.classList.add('map-cinema-ui--exhibit');
+      header.after(exhibit);
+    },
     select(id,day){selected=id;button.hidden=day!==1;toggle(id==='sloboda');},
     presentation(enabled){
       if(focus===enabled)return;
       focus=enabled;stage.classList.toggle('costume-map-stage--focus',enabled);
       close.hidden=enabled;
-      toggle(enabled);
+      toggle(enabled || selected==='sloboda');
     }
   };
 }

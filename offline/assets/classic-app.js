@@ -1,5 +1,5 @@
 import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=6';
-import { installCostumeStop } from './culture-map.js?v=1';
+import { installCostumeStop } from './culture-map.js?v=2';
 (function () {
   'use strict';
   const data = window.TNH_DATA;
@@ -666,6 +666,7 @@ import { installCostumeStop } from './culture-map.js?v=1';
         statusNode: $('#map-status'),
         fullscreenTarget: $('#map')
       });
+      costume.attach(primaryMap.overlay);
       planMap = createRouteMap({
         ...sharedOptions,
         onPlaceSelect: id => selectPlanPlace(id),
