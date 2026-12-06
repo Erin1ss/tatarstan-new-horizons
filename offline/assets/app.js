@@ -1,4 +1,4 @@
-import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=8';
+import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=9';
 import { installCostumeStop } from './culture-map.js?v=2';
 (function () {
   'use strict';

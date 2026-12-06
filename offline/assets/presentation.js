@@ -38,7 +38,7 @@ function animate(signal, duration, draw) {
 
 export function installPresentation(app) {
   const trigger = $('#presentation-open'), form = $('#planner-form');
-  let session, scene, hud, pointer, shutter, plate, cultureNote, closingNote, highlight, index, busy;
+  let session, scene, hud, pointer, shutter, plate, cultureNote, closingNote, highlight, index, busy, pendingNext=false;
   let checkpoints = [], pos = { x: 0, y: 0 };
   const cleanHover = () => { highlight?.removeAttribute('data-demo-target'); highlight = null; };
   function hideCursor() { cleanHover(); pointer.classList.remove('visible','press'); }
@@ -64,6 +64,7 @@ export function installPresentation(app) {
   }
   function exit() {
     if (!session) return;
+    pendingNext=false;
     cleanScene();
     session.abort(); session = scene = null;
     hud.remove(); pointer.remove(); shutter.remove();
@@ -261,11 +262,10 @@ export function installPresentation(app) {
       const stop=$('#plan-timeline [data-stop-id="embankment"]') || $('#plan-timeline [data-stop-id]');
       await click(stop,signal);
       hideCursor();
-      if(map?.loaded) {
-        map.map.resize();
-        const selected=map.activeStops?.find(item=>item.id==='embankment');
-        if(selected) await aimAtMapStop(map,selected,signal);
-      } else await aimAtMapStop(null,null,signal);
+      if(!map?.loaded||map.failed) {if(!plate)showPlate();}
+      else map.map.resize();
+      const selected=map?.loaded&&!map.failed?map.activeStops?.find(item=>item.id==='embankment'):null;
+      await aimAtMapStop(map,selected,signal);
       showClosingNote();
     }
   }
@@ -299,7 +299,13 @@ export function installPresentation(app) {
     } catch(error) {
       if(!signal.aborted){console.warn('Презентация прервана',error);exit();}
     } finally {
-      if(!signal.aborted){busy=false;updateHud();hud.focus({preventScroll:true});}
+      if(!signal.aborted){
+        busy=false;updateHud();hud.focus({preventScroll:true});
+        if(pendingNext){
+          pendingNext=false;
+          requestAnimationFrame(()=>{if(!signal.aborted)go(to+1);});
+        }
+      }
     }
   }
   function start() {
@@ -317,7 +323,8 @@ export function installPresentation(app) {
     pos={x:innerWidth*.72,y:innerHeight*.6};
     function command(key) {
       if(key==='exit')exit();
-      else if(key==='restart')go(0,true);
+      else if(key==='restart'){pendingNext=false;go(0,true);}
+      else if(key==='next'&&busy){pendingNext=true;}
       else go(index+(key==='next'?1:-1));
     }
     hud.onclick=e=>{const btn=e.target.closest('button');if(btn)command(btn.dataset.do);};
