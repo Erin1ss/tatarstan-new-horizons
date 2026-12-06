@@ -17,7 +17,7 @@ export function savedPresentationRoute(ids,mode,origin) {
 const $ = selector => document.querySelector(selector);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const smooth = t => t*t*(3-2*t);
-const names = ['Знакомство', 'Свияжск и ЮНЕСКО', 'Костюм на карте Слободы', 'Настройка поездки', 'Путь от гимназии № 122', 'Казань: от слободы к набережной', 'Свободный просмотр'];
+const names = ['Где начинается путь', 'Остров на Волге', 'Слобода и костюм', 'Собрать поездку', 'Дорога к реке', 'Город у воды', 'Свободный просмотр'];
 
 function animate(signal, duration, draw) {
   return new Promise((resolve, reject) => {
@@ -38,7 +38,7 @@ function animate(signal, duration, draw) {
 
 export function installPresentation(app) {
   const trigger = $('#presentation-open'), form = $('#planner-form');
-  let session, scene, hud, pointer, shutter, plate, cultureNote, highlight, index, busy;
+  let session, scene, hud, pointer, shutter, plate, cultureNote, closingNote, highlight, index, busy;
   let checkpoints = [], pos = { x: 0, y: 0 };
   const cleanHover = () => { highlight?.removeAttribute('data-demo-target'); highlight = null; };
   function hideCursor() { cleanHover(); pointer.classList.remove('visible','press'); }
@@ -52,6 +52,7 @@ export function installPresentation(app) {
     app.costumePresentation(false);
     plate?.remove(); plate = null;
     cultureNote?.remove(); cultureNote = null;
+    closingNote?.remove(); closingNote = null;
     if ($('#plan-map-stage').classList.contains('demo-map-stage')) mapStage(false);
     hideCursor();
   }
@@ -104,20 +105,20 @@ export function installPresentation(app) {
     cleanHover();
     pointer.classList.add('visible');
     const from = {...pos};
-    await animate(signal,reduced()?0:530,t=>{
+    await animate(signal,reduced()?0:780,t=>{
       const r=control.getBoundingClientRect();
       pos.x=from.x+(r.left+r.width*.51-from.x)*t;
       pos.y=from.y+(r.top+r.height*.53-from.y)*t-Math.sin(t*Math.PI)*Math.min(27,innerHeight*.03);
       pointer.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
     });
     highlight=control; control.dataset.demoTarget='hover';
-    await animate(signal,reduced()?0:125,()=>{});
+    await animate(signal,reduced()?0:320,()=>{});
     if (action) {
       control.dataset.demoTarget='press';pointer.classList.add('press');
-      await animate(signal,reduced()?0:95,()=>{});
+      await animate(signal,reduced()?0:140,()=>{});
       el.focus({preventScroll:true});
       action(el); pointer.classList.remove('press');
-      await animate(signal,reduced()?0:145,()=>{});
+      await animate(signal,reduced()?0:400,()=>{});
     }
     cleanHover();
   }
@@ -144,6 +145,14 @@ export function installPresentation(app) {
     cultureNote.append(label,text);
     $('#plan-map-stage').append(cultureNote);
   }
+  function showClosingNote() {
+    closingNote?.remove();
+    closingNote=document.createElement('aside');
+    closingNote.className='demo-closing-note';
+    closingNote.setAttribute('aria-label','Завершение маршрута');
+    closingNote.innerHTML='<span>КАЗАНЬ · КАЗАНКА</span><strong>Город у воды</strong><p>Маршрут завершён. История города продолжается на берегу.</p>';
+    $('#plan-result').append(closingNote);
+  }
   async function perform(i,signal) {
     if(i===0) {
       $('#day-tab-1').click();
@@ -159,6 +168,7 @@ export function installPresentation(app) {
       await click('#stop-list [data-stop-id="sloboda"]',signal);
       hideCursor(); app.costumePresentation(true);
       await frameElement($('#map-stage'),signal);
+      await animate(signal,reduced()?0:700,()=>{});
     } else if(i===3) {
       const initial=['kremlin','sviyazhsk','embankment'];
       for(const field of form.querySelectorAll('[name=mustVisit],[name=exclude]')) {
@@ -204,6 +214,7 @@ export function installPresentation(app) {
       const stop=$('#plan-timeline [data-stop-id="embankment"]') || $('#plan-timeline [data-stop-id]');
       await click(stop,signal);
       hideCursor(); await frameElement($('#plan-timeline'),signal);
+      showClosingNote(); await frameElement(closingNote,signal);
     }
   }
   function updateHud() {
@@ -226,6 +237,7 @@ export function installPresentation(app) {
         const saved=checkpoints[to+1];restore(saved);
         if(to===2)app.costumePresentation(true);
         if(to===4){mapStage(true);if(saved.offline)showPlate();showCultureNote();}
+        if(to===5){mapStage(true);if(saved.offline)showPlate();showClosingNote();}
       } else {
         await perform(to,signal);
         signal.throwIfAborted();

@@ -28,3 +28,10 @@
 .demo-culture-note p { margin:5px 0 0; font:500 14px/1.42 var(--sans); }
 @keyframes demo-note-in { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
 @media(prefers-reduced-motion:reduce){.demo-culture-note { animation:none; }}
+
+.demo-closing-note { position:relative; width:min(460px,calc(100% - var(--plan-inset, 36px)*2)); margin:18px var(--plan-inset, 36px) 24px; padding:8px 0 8px 16px; border-left:2px solid #ad6846; color:var(--ink,#183a31); pointer-events:none; animation:demo-note-in .55s ease-out both; }
+.demo-closing-note span { display:block; margin-bottom:7px; color:#8d593f; font:700 10px/1.3 var(--sans); letter-spacing:.12em; }
+.demo-closing-note strong { display:block; font:400 clamp(24px,2.7vw,32px)/1.08 var(--serif); }
+.demo-closing-note p { max-width:38ch; margin:7px 0 0; color:var(--ink-soft,#53645a); font:400 14px/1.45 var(--sans); }
+@media(max-width:640px){.demo-closing-note{width:calc(100% - var(--plan-inset, 18px)*2);margin:16px var(--plan-inset, 18px) 20px;padding-left:13px}.demo-closing-note p{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.demo-culture-note,.demo-closing-note{animation:none}}
