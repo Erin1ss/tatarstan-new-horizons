@@ -1,4 +1,4 @@
-import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=7';
+import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=8';
 import { installCostumeStop } from './culture-map.js?v=2';
 (function () {
   'use strict';
@@ -962,6 +962,7 @@ import { installCostumeStop } from './culture-map.js?v=2';
       selectPlanPlace(state.selected, { focus: false });
     },
     map: () => planMap,
+    primaryMap: () => primaryMap,
     mapUpdate: () => pendingPlanMap
   });
 

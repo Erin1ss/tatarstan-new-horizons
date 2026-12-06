@@ -607,4 +607,3 @@ body.presentation-open { overflow: hidden; }
   .costume-map-info p{font-size:12px}
   .costume-map-body{gap:7px}
 }
-.demo-active:has(.costume-map-stage--focus) .demo-shutter{pointer-events:none}

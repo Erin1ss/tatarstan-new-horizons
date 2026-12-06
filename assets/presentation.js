@@ -17,7 +17,7 @@ export function savedPresentationRoute(ids,mode,origin) {
 const $ = selector => document.querySelector(selector);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const smooth = t => t*t*(3-2*t);
-const names = ['Где начинается путь', 'Остров на Волге', 'Слобода и костюм', 'Собрать поездку', 'Дорога к реке', 'Город у воды', 'Свободный просмотр'];
+const names = ['Где начинается путь', 'Остров на Волге', 'Слобода и костюм', 'Собрать поездку', 'Дорога к реке', 'Берег Казанки', 'Свободный просмотр'];
 
 function animate(signal, duration, draw) {
   return new Promise((resolve, reject) => {
@@ -46,14 +46,20 @@ export function installPresentation(app) {
     $('#plan-map-stage').classList.toggle('demo-map-stage',expanded);
     if(app.map()?.loaded) app.map().map.resize();
   }
-  function cleanScene() {
+  function primaryMapStage(expanded) {
+    $('#map-stage').classList.toggle('demo-map-stage',expanded);
+    const map=app.primaryMap?.();
+    if(map?.loaded) map.map.resize();
+  }
+  function cleanScene({ preservePlanMap = false } = {}) {
     scene?.abort();
     app.map()?.controller?.cancel(true);
     app.costumePresentation(false);
-    plate?.remove(); plate = null;
+    if(!preservePlanMap){plate?.remove();plate=null;}
     cultureNote?.remove(); cultureNote = null;
     closingNote?.remove(); closingNote = null;
-    if ($('#plan-map-stage').classList.contains('demo-map-stage')) mapStage(false);
+    if (!preservePlanMap && $('#plan-map-stage').classList.contains('demo-map-stage')) mapStage(false);
+    if ($('#map-stage').classList.contains('demo-map-stage')) primaryMapStage(false);
     hideCursor();
   }
   function exit() {
@@ -133,25 +139,59 @@ export function installPresentation(app) {
     plate.innerHTML='<div><img src="assets/presentation-gymnasium.webp" alt=""><object type="image/svg+xml" data="assets/presentation-gymnasium-route.svg" aria-label="Автомобильный маршрут от Гимназии № 122 до набережной Казанки" tabindex="-1"></object></div><figcaption>Гимназия № 122 — набережная Казанки · 8,5 км<br><small>Esri · Vantor · Earthstar Geographics · GIS User Community · маршрут © OpenStreetMap</small></figcaption>';
     $('#plan-map-stage').append(plate);
   }
-  function showCultureNote() {
+  function showCultureNote(label='Казанцы · сегодня', copy='От старой Казани к современному берегу: здесь прогулки, спорт и встречи у воды стали частью городской жизни.', host=$('#plan-map-stage')) {
     cultureNote?.remove();
     cultureNote=document.createElement('aside');
     cultureNote.className='demo-culture-note';
-    cultureNote.setAttribute('aria-label','Связь маршрута с жителями Казани');
-    const label=document.createElement('strong');
-    label.textContent='Казанцы · сегодня';
+    cultureNote.setAttribute('aria-label',label);
+    const heading=document.createElement('strong');
+    heading.textContent=label;
     const text=document.createElement('p');
-    text.textContent='От старой Казани к современному берегу: здесь прогулки, спорт и встречи у воды стали частью городской жизни.';
-    cultureNote.append(label,text);
-    $('#plan-map-stage').append(cultureNote);
+    text.textContent=copy;
+    cultureNote.append(heading,text);
+    host.append(cultureNote);
   }
   function showClosingNote() {
     closingNote?.remove();
     closingNote=document.createElement('aside');
     closingNote.className='demo-closing-note';
     closingNote.setAttribute('aria-label','Завершение маршрута');
-    closingNote.innerHTML='<span>КАЗАНЬ · КАЗАНКА</span><strong>Город у воды</strong><p>Маршрут завершён. История города продолжается на берегу.</p>';
-    $('#plan-result').append(closingNote);
+    closingNote.innerHTML='<span>ФИНАЛ · КАЗАНЬ</span><strong>Берег Казанки</strong><p>Здесь вода остаётся частью повседневной жизни города.</p>';
+    $('#plan-map-stage').append(closingNote);
+  }
+  async function aimAtPoint(to,signal,action=()=>{}) {
+    const from={...pos};
+    pointer.classList.add('visible');
+    await animate(signal,reduced()?0:780,t=>{
+      pos.x=from.x+(to.x-from.x)*t;pos.y=from.y+(to.y-from.y)*t;
+      pointer.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
+    });
+    await animate(signal,reduced()?0:320,()=>{});
+    pointer.classList.add('press');
+    await animate(signal,reduced()?0:140,()=>{});
+    action();
+    pointer.classList.remove('press');
+    await animate(signal,reduced()?0:400,()=>{});
+  }
+  async function aimAtMapStop(map,stop,signal) {
+    if(!map?.loaded||!stop?.coordinates) {
+      const object=plate?.querySelector('object');
+      const rect=object?.getBoundingClientRect();
+      if(!rect?.width||!rect?.height)return;
+      const end=object.contentDocument?.querySelector('.label.end circle');
+      const viewBox=end?.ownerSVGElement?.viewBox?.baseVal;
+      const point=end&&viewBox?.width&&viewBox?.height
+        ? {x:rect.left+Number(end.getAttribute('cx'))/viewBox.width*rect.width,y:rect.top+Number(end.getAttribute('cy'))/viewBox.height*rect.height}
+        : {x:rect.left+rect.width*1148.4/1600,y:rect.top+rect.height*711.4/900};
+      await aimAtPoint(point,signal);
+      return;
+    }
+    const target=stop.coordinates;
+    map.map.easeTo({center:target,zoom:Math.max(map.map.getZoom(),map.quality==='compatibility'?14.2:14.8),bearing:map.map.getBearing(),pitch:map.cameraPitch(),duration:reduced()?0:650,essential:false});
+    await until(signal,()=>!map.map.isMoving(),1100);
+    const rect=map.map.getContainer().getBoundingClientRect();
+    const projected=map.map.project(target);
+    await aimAtPoint({x:rect.left+projected.x,y:rect.top+projected.y},signal,()=>map.focusPlace(stop));
   }
   async function perform(i,signal) {
     if(i===0) {
@@ -161,7 +201,8 @@ export function installPresentation(app) {
       await frameElement($('#route'),signal,true);
       await click('#day-tab-2',signal);
       await click('#stop-list [data-stop-id="monastery"]',signal);
-      hideCursor(); await frameElement($('#place-detail'),signal);
+      hideCursor(); primaryMapStage(true);
+      showCultureNote('СВИЯЖСК · ЮНЕСКО','Остров-град у слияния Волги, Свияги и Щуки.',$('#map-stage'));
     } else if(i===2) {
       await frameElement($('#route'),signal,true);
       await click('#day-tab-1',signal);
@@ -188,7 +229,11 @@ export function installPresentation(app) {
         el.dispatchEvent(new Event('input',{bubbles:true}));
         window.TNH_ROUTE_ORIGIN.set(schoolOrigin);
       });
-      hideCursor(); await frameElement(selection,signal);
+      await click('#stop-list [data-stop-id="embankment"]',signal);
+      hideCursor(); primaryMapStage(true);
+      const primary=app.primaryMap?.();
+      if(primary?.loaded)primary.map.resize();
+      showCultureNote('СЛЕДОМ · БЕРЕГ КАЗАНКИ','Точка прибытия выбрана. Дальше — путь от гимназии до воды.',$('#map-stage'));
     } else if(i===4) {
       await click('.planner-submit',signal); hideCursor();
       await frameElement($('#plan-map-stage'),signal);
@@ -210,11 +255,18 @@ export function installPresentation(app) {
         await animate(signal,reduced()?0:12000,t=>{view.style.transform='scale('+(1+.025*(1-t))+') translateX('+(-.8*(1-t))+'%)';});
       }
     } else if(i===5) {
-      await frameElement($('#plan-timeline'),signal);
+      mapStage(true);
+      const map=app.map?.();
+      if(!map?.loaded||map.failed){if(!plate)showPlate();}
       const stop=$('#plan-timeline [data-stop-id="embankment"]') || $('#plan-timeline [data-stop-id]');
       await click(stop,signal);
-      hideCursor(); await frameElement($('#plan-timeline'),signal);
-      showClosingNote(); await frameElement(closingNote,signal);
+      hideCursor();
+      if(map?.loaded) {
+        map.map.resize();
+        const selected=map.activeStops?.find(item=>item.id==='embankment');
+        if(selected) await aimAtMapStop(map,selected,signal);
+      } else await aimAtMapStop(null,null,signal);
+      showClosingNote();
     }
   }
   function updateHud() {
@@ -227,7 +279,8 @@ export function installPresentation(app) {
   async function go(to, restart=false) {
     if(!session || (busy&&!restart) || to<0) return;
     if(to>=6){exit();return;}
-    cleanScene();
+    const preservePlanMap=to===5 && $('#plan-map-stage').classList.contains('demo-map-stage');
+    cleanScene({preservePlanMap});
     if(restart){restore(checkpoints[0]);checkpoints.length=1;}
     scene=new AbortController();const {signal}=scene;
     const backwards = to < index && !restart;
@@ -269,10 +322,9 @@ export function installPresentation(app) {
     }
     hud.onclick=e=>{const btn=e.target.closest('button');if(btn)command(btn.dataset.do);};
     shutter.onclick=e=>{
-      shutter.style.pointerEvents='none';
-      const underlying=document.elementFromPoint(e.clientX,e.clientY);
-      shutter.style.pointerEvents='';
-      if(!underlying?.closest('a,button,input,summary,select,textarea,label')) command('next');
+      if(e.button!==0)return;
+      e.preventDefault();e.stopPropagation();
+      command('next');
     };
     shutter.addEventListener('wheel',e=>e.preventDefault(),{passive:false,signal});
     window.addEventListener('keydown',e=>{
