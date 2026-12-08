@@ -9,8 +9,6 @@
 .demo-pointer.visible { opacity:1 }
 .demo-pointer svg { width:100%; height:100%; filter:drop-shadow(0 1px 2px #17261c66); transform-origin:8% 8%; transition:transform .1s }
 .demo-pointer.press svg { transform:scale(.84) }
-[data-demo-target] { outline:2px solid #a85838; outline-offset:3px }
-[data-demo-target="press"] { outline-offset:1px }
 .demo-road { position:absolute; inset:0; z-index:8; overflow:hidden; background:#24382e; margin:0 }
 .demo-road div { position:absolute; inset:0; overflow:hidden; }
 .demo-road div::before { content:""; position:absolute; inset:-24px; background:url("presentation-gymnasium.webp") center/cover; filter:blur(24px) brightness(.65); transform:scale(1.05); }

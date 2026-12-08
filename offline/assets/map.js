@@ -3,6 +3,10 @@ import * as maplibregl from './vendor/maplibre-gl.mjs?v=2';
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const IMAGERY_URL = 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const TERRAIN_TILES = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
+const BUILDING_PAINT = {
+  satellite: { color: '#9e9d8b', opacity: .58 },
+  atlas: { color: '#d2cbbb', opacity: .86 }
+};
 const CINEMATIC_DETAIL_LAYERS = ['poi_r20', 'poi_r7', 'poi_r1', 'poi_transit'];
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -449,8 +453,8 @@ class RouteMap {
                   ...layer.paint,
                   'fill-extrusion-base': ['to-number', ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0], 0],
                   'fill-extrusion-height': ['to-number', ['coalesce', ['get', 'render_height'], ['get', 'height'], 0], 0],
-                  'fill-extrusion-color': '#beb9af',
-                  'fill-extrusion-opacity': 0.76,
+                  'fill-extrusion-color': BUILDING_PAINT.satellite.color,
+                  'fill-extrusion-opacity': BUILDING_PAINT.satellite.opacity,
                   'fill-extrusion-vertical-gradient': true
                 }
               };
@@ -887,7 +891,6 @@ class RouteMap {
     const buildingLayer = this.map.getLayer('building-3d');
     if (buildingLayer) {
       this.map.setLayoutProperty('building-3d', 'visibility', this.quality === 'compatibility' ? 'none' : 'visible');
-      this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', this.hasSatellite ? .76 : .94);
     }
     if (this.controller?.isPlaying && !preservePlayback) this.controller.cancel(true);
   }
@@ -913,7 +916,9 @@ class RouteMap {
     if (!this.loaded) return;
     this.map.setLayoutProperty('satellite-layer', 'visibility', visible ? 'visible' : 'none');
     if (this.map.getLayer('building-3d')) {
-      this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', visible ? .76 : .94);
+      const paint = this.hasSatellite ? BUILDING_PAINT.satellite : BUILDING_PAINT.atlas;
+      this.map.setPaintProperty('building-3d', 'fill-extrusion-color', paint.color);
+      this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', paint.opacity);
     }
   }
 

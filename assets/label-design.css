@@ -183,3 +183,86 @@
     animation: none;
   }
 }
+
+/* Credits stay legible on the map without competing with the route. */
+.map-canvas .maplibregl-ctrl-attrib {
+  max-width: min(66ch, 77vw);
+  border: 0 !important;
+  box-shadow: none !important;
+  background: rgba(248, 245, 234, .82) !important;
+  padding: 2px 5px !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+}
+
+.footer-sources .address-source {
+  display: block;
+  margin-top: .5em;
+  font-size: .85em;
+}
+
+.planner-status:empty {
+  margin: 0;
+  min-height: 0;
+}
+
+/* The atlas ornament stays outside the code and its white quiet zone. */
+.demo-site-qr {
+  --demo-qr-size: min(280px, 34vw, max(110px, calc(100dvh - 166px)));
+  position: fixed;
+  z-index: 9991;
+  right: max(24px, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 20px 19px;
+  border: 1px solid #9a8b6c;
+  box-shadow: 0 0 0 4px #f7f1e2, 0 9px 24px #172a272d;
+  background: #f7f1e2;
+  color: #23392f;
+  text-align: center;
+}
+
+.demo-site-qr::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 18px;
+  right: 18px;
+  height: 22px;
+  background: linear-gradient(#b8a689, #b8a689) left center / calc(50% - 24px) 1px no-repeat,
+              linear-gradient(#b8a689, #b8a689) right center / calc(50% - 24px) 1px no-repeat,
+              url("tatar-flower-mark.svg") center / 22px no-repeat;
+  pointer-events: none;
+}
+
+.demo-site-qr strong {
+  font: 500 clamp(20px, 3vw, 29px)/1.1 var(--serif, Georgia, serif);
+}
+
+.demo-site-qr a {
+  display: block;
+  background: #fff;
+  outline-offset: 4px;
+}
+
+.demo-site-qr img {
+  display: block;
+  width: var(--demo-qr-size);
+  height: var(--demo-qr-size);
+  max-width: none;
+}
+
+@media (max-width: 640px) {
+  .demo-site-qr {
+    --demo-qr-size: min(208px, 64vw, max(106px, calc(100dvh - 175px)));
+    top: auto;
+    bottom: max(76px, calc(env(safe-area-inset-bottom) + 60px));
+    right: max(14px, env(safe-area-inset-right));
+    transform: none;
+    gap: 9px;
+    padding: 25px 14px 14px;
+  }
+}

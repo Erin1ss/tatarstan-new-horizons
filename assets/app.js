@@ -1,4 +1,4 @@
-import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=9';
+import { installPresentation, schoolPlan, savedPresentationRoute } from './presentation.js?v=10';
 import { installCostumeStop } from './culture-map.js?v=2';
 (function () {
   'use strict';
@@ -674,7 +674,7 @@ import { installCostumeStop } from './culture-map.js?v=2';
 
   async function initializeMaps() {
     try {
-      routeModule = await import('./map.js?v=26');
+      routeModule = await import('./map.js?v=27');
       const createRouteMap = routeModule.createRouteMap;
       const sharedOptions = {
         onPlaceSelect: id => setPlace(id),
@@ -779,7 +779,7 @@ import { installCostumeStop } from './culture-map.js?v=2';
     }
     const plan = { ...(remote || (savedRoute ? schoolPlan : pickLocalRoute(params))), days: params.days, pace: params.pace, transport: params.transport, area: params.area };
     renderPlan(plan, true);
-    if (savedRoute) $('#planner-status').textContent = 'Готовый автомобильный маршрут от Гимназии № 122';
+    if (savedRoute) $('#planner-status').textContent = '';
     if (!signal && matchMedia('(max-width: 860px)').matches) {
       $('#plan-title').focus({ preventScroll: true });
       scrollToId('plan-result');

@@ -13,10 +13,10 @@
   <link data-modern-style rel="stylesheet" href="assets/atlas.css?v=1">
   <link data-modern-style rel="stylesheet" href="assets/route-design.css?v=3">
   <link data-modern-style rel="stylesheet" href="assets/planner-design.css?v=2">
-  <link rel="stylesheet" href="assets/presentation.css?v=5">
+  <link rel="stylesheet" href="assets/presentation.css?v=6">
   <link rel="stylesheet" href="assets/design-choice.css?v=2">
   <link data-modern-style rel="stylesheet" href="assets/mobile.css?v=4">
-  <link rel="stylesheet" href="assets/label-design.css?v=1">
+  <link rel="stylesheet" href="assets/label-design.css?v=2">
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
@@ -111,7 +111,7 @@
           <fieldset class="form-group origin-picker"><legend>Откуда начать?</legend>
             <div class="origin-picker__entry"><input id="origin-query" type="search" placeholder="Адрес, отель или вокзал" autocomplete="street-address" aria-describedby="origin-hint origin-status"><button class="origin-picker__search" id="origin-search" type="button">Найти адрес</button></div>
             <button class="origin-picker__location" id="origin-location" type="button">Использовать моё местоположение</button>
-            <p class="form-hint" id="origin-hint">Оставьте пустым, чтобы начать с первой остановки. Адреса: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
+            <p class="visually-hidden" id="origin-hint">Без адреса маршрут начинается с первой остановки.</p>
             <div class="origin-picker__results" id="origin-results" role="group" aria-label="Результаты поиска адреса" hidden></div>
             <p class="origin-picker__status" id="origin-status" role="status" aria-live="polite"></p>
             <button class="origin-picker__clear" id="origin-clear" type="button" hidden>Убрать начальную точку</button>
@@ -123,7 +123,7 @@
           <fieldset class="form-group"><legend>Как передвигаетесь?</legend><div class="segmented segmented--compact"><label><input type="radio" name="transport" value="car" checked><span>Авто</span></label><label><input type="radio" name="transport" value="public"><span>Общественный транспорт</span></label><label><input type="radio" name="transport" value="pedestrian"><span>Пешком</span></label></div></fieldset>
           <details class="planner-options">
           <summary>Настроить места и пожелания</summary>
-          <fieldset class="form-group form-group--stops"><legend>Обязательно включить</legend><p class="form-hint">Можно закрепить любые места. Несколько дальних направлений займут отдельные дни.</p><div class="stop-picks">
+          <fieldset class="form-group form-group--stops"><legend>Обязательно включить</legend><div class="stop-picks">
             <label><input type="checkbox" name="mustVisit" value="kremlin"><span>Кремль</span></label>
             <label><input type="checkbox" name="mustVisit" value="sloboda"><span>Слобода</span></label>
             <label><input type="checkbox" name="mustVisit" value="embankment"><span>Берег Казанки</span></label>
@@ -132,7 +132,7 @@
             <label><input type="checkbox" name="mustVisit" value="raifa"><span>Раифа</span></label>
             <label><input type="checkbox" name="mustVisit" value="bolgar"><span>Болгар</span></label>
           </div></fieldset>
-          <fieldset class="form-group form-group--stops"><legend>Исключить из подбора</legend><p class="form-hint">Эти места не попадут в маршрут.</p><div class="stop-picks">
+          <fieldset class="form-group form-group--stops"><legend>Исключить из подбора</legend><div class="stop-picks">
             <label><input type="checkbox" name="exclude" value="kremlin"><span>Кремль</span></label>
             <label><input type="checkbox" name="exclude" value="sloboda"><span>Слобода</span></label>
             <label><input type="checkbox" name="exclude" value="embankment"><span>Берег Казанки</span></label>
@@ -141,7 +141,7 @@
             <label><input type="checkbox" name="exclude" value="raifa"><span>Раифа</span></label>
             <label><input type="checkbox" name="exclude" value="bolgar"><span>Болгар</span></label>
           </div></fieldset>
-          <label class="form-group form-group--text" for="extra">Что учесть? <span>по желанию</span><input id="extra" name="extra" type="text" maxlength="140" placeholder="Например, меньше ходить" autocomplete="off"></label>
+          <label class="form-group form-group--text" for="extra">Что учесть? <input id="extra" name="extra" type="text" maxlength="140" placeholder="Например, меньше ходить" autocomplete="off"></label>
           </details>
           <button class="button button--dark planner-submit" type="submit"><span>Собрать маршрут</span><span aria-hidden="true">↗</span></button>
           <p class="planner-status" id="planner-status" aria-live="polite"></p>
@@ -160,7 +160,6 @@
           </section>
           <ol class="plan-timeline" id="plan-timeline"></ol>
           <div class="plan-explanation"><span class="plan-explanation__dot" aria-hidden="true"></span><p id="plan-explanation">Сочетает кремлёвский центр с островным монастырём: за два дня видно, как менялись город и речные рубежи.</p></div>
-          <div class="plan-footer"><span>Переезды и расписания требуют проверки</span></div>
         </div>
       </div>
     </section>
@@ -178,7 +177,7 @@
 
     <footer class="site-footer" id="sources">
       <div class="footer-brand"><img class="wordmark__image wordmark__image--footer" src="assets/brand-wordmark-light.svg" alt="Татарстан — новые горизонты" width="1200" height="230"></div>
-      <div class="footer-sources"><p>Факты сверены с официальными страницами UNESCO, музеев и туристических объектов. Режим, доступность и стоимость могут меняться.</p><a href="assets/sources.html" target="_blank" rel="noopener noreferrer">Источники проекта ↗</a></div>
+      <div class="footer-sources"><p>Факты сверены с официальными страницами UNESCO, музеев и туристических объектов. Режим, доступность и стоимость могут меняться.</p><a href="assets/sources.html" target="_blank" rel="noopener noreferrer">Источники проекта ↗</a> <a class="address-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Адреса: © OpenStreetMap contributors</a></div>
       <div class="footer-actions"><a class="design-switch" href="?design=classic">Старый дизайн</a>
     <button class="presentation-button" id="presentation-open" type="button" aria-label="Открыть режим презентации">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v12H3zM8 20h8M12 16.5V20M6 8h12M6 11h7"/></svg>
@@ -286,7 +285,7 @@
           <fieldset class="form-group origin-picker"><legend>Откуда начать?</legend>
             <div class="origin-picker__entry"><input id="origin-query" type="search" placeholder="Адрес, отель или вокзал" autocomplete="street-address" aria-describedby="origin-hint origin-status"><button class="origin-picker__search" id="origin-search" type="button">Найти адрес</button></div>
             <button class="origin-picker__location" id="origin-location" type="button">Использовать моё местоположение</button>
-            <p class="form-hint" id="origin-hint">Оставьте пустым, чтобы начать с первой остановки. Адреса: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</p>
+            <p class="visually-hidden" id="origin-hint">Без адреса маршрут начинается с первой остановки.</p>
             <div class="origin-picker__results" id="origin-results" role="group" aria-label="Результаты поиска адреса" hidden></div>
             <p class="origin-picker__status" id="origin-status" role="status" aria-live="polite"></p>
             <button class="origin-picker__clear" id="origin-clear" type="button" hidden>Убрать начальную точку</button>
@@ -297,7 +296,7 @@
           <fieldset class="form-group"><legend>Темп поездки</legend><div class="segmented segmented--compact"><label><input type="radio" name="pace" value="relaxed"><span>Спокойно</span></label><label><input type="radio" name="pace" value="balanced" checked><span>В меру</span></label><label><input type="radio" name="pace" value="full"><span>Насыщенно</span></label></div></fieldset>
           <fieldset class="form-group"><legend>Как передвигаетесь?</legend><div class="segmented segmented--compact"><label><input type="radio" name="transport" value="car" checked><span>Авто</span></label><label><input type="radio" name="transport" value="public"><span>Общественный транспорт</span></label><label><input type="radio" name="transport" value="pedestrian"><span>Пешком</span></label></div></fieldset>
           <details class="planner-options"><summary>Настроить места и пожелания</summary>
-          <fieldset class="form-group form-group--stops"><legend>Обязательно включить</legend><p class="form-hint">Можно закрепить любые места. Несколько дальних направлений займут отдельные дни.</p><div class="stop-picks">
+          <fieldset class="form-group form-group--stops"><legend>Обязательно включить</legend><div class="stop-picks">
             <label><input type="checkbox" name="mustVisit" value="kremlin"><span>Кремль</span></label>
             <label><input type="checkbox" name="mustVisit" value="sloboda"><span>Слобода</span></label>
             <label><input type="checkbox" name="mustVisit" value="embankment"><span>Берег Казанки</span></label>
@@ -306,7 +305,7 @@
             <label><input type="checkbox" name="mustVisit" value="raifa"><span>Раифа</span></label>
             <label><input type="checkbox" name="mustVisit" value="bolgar"><span>Болгар</span></label>
           </div></fieldset>
-          <fieldset class="form-group form-group--stops"><legend>Исключить из подбора</legend><p class="form-hint">Эти места не попадут в маршрут.</p><div class="stop-picks">
+          <fieldset class="form-group form-group--stops"><legend>Исключить из подбора</legend><div class="stop-picks">
             <label><input type="checkbox" name="exclude" value="kremlin"><span>Кремль</span></label>
             <label><input type="checkbox" name="exclude" value="sloboda"><span>Слобода</span></label>
             <label><input type="checkbox" name="exclude" value="embankment"><span>Берег Казанки</span></label>
@@ -315,7 +314,7 @@
             <label><input type="checkbox" name="exclude" value="raifa"><span>Раифа</span></label>
             <label><input type="checkbox" name="exclude" value="bolgar"><span>Болгар</span></label>
           </div></fieldset>
-          <label class="form-group form-group--text" for="extra">Что учесть? <span>по желанию</span><input id="extra" name="extra" type="text" maxlength="140" placeholder="Например, больше времени у воды" autocomplete="off"></label></details>
+          <label class="form-group form-group--text" for="extra">Что учесть? <input id="extra" name="extra" type="text" maxlength="140" placeholder="Например, больше времени у воды" autocomplete="off"></label></details>
           <button class="button button--dark planner-submit" type="submit"><span>Собрать маршрут</span><span aria-hidden="true">↗</span></button>
           <p class="planner-status" id="planner-status" aria-live="polite"></p>
         </form>
@@ -330,7 +329,6 @@
           </section>
           <ol class="plan-timeline" id="plan-timeline"></ol>
           <div class="plan-explanation"><span class="plan-explanation__dot" aria-hidden="true"></span><p id="plan-explanation">Сочетает кремлёвский центр с островным монастырём: за два дня видно, как менялись город и речные рубежи.</p></div>
-          <div class="plan-footer"><span>Переезды и расписания требуют проверки</span></div>
         </div>
       </div>
     </section>
@@ -348,7 +346,7 @@
 
     <footer class="site-footer" id="sources">
       <div class="footer-brand"><img class="wordmark__image wordmark__image--footer" src="assets/brand-wordmark.svg?v=6" alt="Татарстан — новые горизонты" width="1200" height="230"></div>
-      <div class="footer-sources"><p>Факты сверены с официальными страницами UNESCO, музеев и туристических объектов. Режим, доступность и стоимость могут меняться.</p><a href="assets/sources.html" target="_blank" rel="noopener noreferrer">Источники проекта ↗</a></div>
+      <div class="footer-sources"><p>Факты сверены с официальными страницами UNESCO, музеев и туристических объектов. Режим, доступность и стоимость могут меняться.</p><a href="assets/sources.html" target="_blank" rel="noopener noreferrer">Источники проекта ↗</a> <a class="address-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Адреса: © OpenStreetMap contributors</a></div>
       <div class="footer-actions"><a class="design-switch" href="?design=modern">Новый дизайн</a>
     <button class="presentation-button" id="presentation-open" type="button" aria-label="Открыть режим презентации">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v12H3zM8 20h8M12 16.5V20M6 8h12M6 11h7"/></svg>
@@ -362,7 +360,7 @@
   <script src="assets/design-layout.js"></script>
   <script src="assets/data.js?v=6"></script>
   <script src="assets/route-fallbacks.js?v=6"></script>
-  <script src="assets/route-origin.js?v=3"></script>
-  <script type="module" src="assets/design-app.js?v=16"></script>
+  <script src="assets/route-origin.js?v=4"></script>
+  <script type="module" src="assets/design-app.js?v=17"></script>
 </body>
 </html>

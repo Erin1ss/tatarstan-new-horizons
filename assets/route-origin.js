@@ -18,7 +18,7 @@
     window.dispatchEvent(new CustomEvent('tnh:originchange', { detail: { origin: origin ? { ...origin } : null } }));
   }
 
-  function setOrigin(next, message = '') {
+  function setOrigin(next) {
     const lat = Number(next?.lat);
     const lon = Number(next?.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return false;
@@ -27,7 +27,7 @@
     resultsNode.replaceChildren();
     resultsNode.hidden = true;
     clearButton.hidden = false;
-    statusNode.textContent = message || `Начало маршрута: ${origin.label}. Сначала построим путь до первой остановки.`;
+    statusNode.textContent = '';
     notifyOriginChange();
     return true;
   }
@@ -38,7 +38,7 @@
     resultsNode.replaceChildren();
     resultsNode.hidden = true;
     clearButton.hidden = true;
-    statusNode.textContent = 'Маршрут начнётся с первой остановки.';
+    statusNode.textContent = '';
     notifyOriginChange();
   }
 
@@ -48,7 +48,7 @@
       button.type = 'button';
       button.className = 'origin-picker__result';
       button.textContent = item.label;
-      button.addEventListener('click', () => setOrigin(item, `Начало маршрута: ${item.label}. Сначала построим путь до первой остановки.`));
+      button.addEventListener('click', () => setOrigin(item));
       return button;
     });
     resultsNode.replaceChildren(...buttons);
@@ -128,7 +128,7 @@
         lat: position.coords.latitude,
         lon: position.coords.longitude,
         source: 'geolocation'
-      }, 'Текущая позиция выбрана. Сначала построим путь до первой остановки.');
+      });
       if (!ok) statusNode.textContent = 'Браузер вернул некорректные координаты. Найдите адрес вручную.';
     }, error => {
       locationButton.disabled = false;

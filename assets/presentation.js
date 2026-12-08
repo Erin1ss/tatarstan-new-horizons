@@ -17,7 +17,7 @@ export function savedPresentationRoute(ids,mode,origin) {
 const $ = selector => document.querySelector(selector);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const smooth = t => t*t*(3-2*t);
-const names = ['Где начинается путь', 'Остров на Волге', 'Слобода и костюм', 'Собрать поездку', 'Дорога к реке', 'Берег Казанки', 'Свободный просмотр'];
+const names = ['Где начинается путь', 'Остров на Волге', 'Слобода и костюм', 'Собрать поездку', 'Дорога к реке', 'Берег Казанки', 'Открыть сайт'];
 
 function animate(signal, duration, draw) {
   return new Promise((resolve, reject) => {
@@ -38,7 +38,7 @@ function animate(signal, duration, draw) {
 
 export function installPresentation(app) {
   const trigger = $('#presentation-open'), form = $('#planner-form');
-  let session, scene, hud, pointer, shutter, plate, cultureNote, closingNote, highlight, index, busy, pendingNext=false;
+  let session, scene, hud, pointer, shutter, plate, cultureNote, closingNote, siteQr, highlight, index, busy, pendingNext=false;
   let checkpoints = [], pos = { x: 0, y: 0 };
   const cleanHover = () => { highlight?.removeAttribute('data-demo-target'); highlight = null; };
   function hideCursor() { cleanHover(); pointer.classList.remove('visible','press'); }
@@ -58,6 +58,7 @@ export function installPresentation(app) {
     if(!preservePlanMap){plate?.remove();plate=null;}
     cultureNote?.remove(); cultureNote = null;
     closingNote?.remove(); closingNote = null;
+    siteQr?.remove(); siteQr = null;
     if (!preservePlanMap && $('#plan-map-stage').classList.contains('demo-map-stage')) mapStage(false);
     if ($('#map-stage').classList.contains('demo-map-stage')) primaryMapStage(false);
     hideCursor();
@@ -123,11 +124,83 @@ export function installPresentation(app) {
     if (action) {
       control.dataset.demoTarget='press';pointer.classList.add('press');
       await animate(signal,reduced()?0:140,()=>{});
-      el.focus({preventScroll:true});
       action(el); pointer.classList.remove('press');
       await animate(signal,reduced()?0:400,()=>{});
     }
     cleanHover();
+  }
+  function setRangeValue(range,value) {
+    range.value=String(value);
+    range.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  function rangeThumbPoint(range,value) {
+    const rect=range.getBoundingClientRect();
+    const css=getComputedStyle(range);
+    const thumb=getComputedStyle(range,'::-webkit-slider-thumb');
+    const measuredThumb=Number.parseFloat(thumb.width);
+    const thumbWidth=Number.isFinite(measuredThumb)&&measuredThumb>=8&&measuredThumb<=48?measuredThumb:16;
+    const leftInset=(Number.parseFloat(css.borderLeftWidth)||0)+(Number.parseFloat(css.paddingLeft)||0);
+    const rightInset=(Number.parseFloat(css.borderRightWidth)||0)+(Number.parseFloat(css.paddingRight)||0);
+    const start=rect.left+leftInset+thumbWidth/2;
+    const end=rect.right-rightInset-thumbWidth/2;
+    const min=Number(range.min)||0, max=Number(range.max)||100;
+    const fraction=max>min?(Number(value)-min)/(max-min):0;
+    return {x:start+(end-start)*Math.max(0,Math.min(1,fraction)),y:rect.top+rect.height/2};
+  }
+  async function dragRange(range,value,signal) {
+    if(typeof range==='string')range=$(range);
+    if(!range||range.type!=='range')throw Error('Missing demonstration range');
+    let rect=range.getBoundingClientRect();
+    if(rect.top<$('.masthead').offsetHeight+12||rect.bottom>innerHeight-65||rect.left<8||rect.right>innerWidth-8){
+      hideCursor();
+      await frameElement(range,signal);
+    }
+    const min=Number(range.min)||0, max=Number(range.max)||100;
+    const step=Math.max(Number(range.step)||1,.001);
+    const target=Math.max(min,Math.min(max,Number(value)));
+    let current=Number(range.value);
+    const first=rangeThumbPoint(range,current);
+    const from={...pos}, to={x:first.x-3,y:first.y-2};
+    pointer.classList.add('visible');
+    pointer.style.transform='translate3d('+from.x+'px,'+from.y+'px,0)';
+    await animate(signal,reduced()?0:720,t=>{
+      pos.x=from.x+(to.x-from.x)*t;pos.y=from.y+(to.y-from.y)*t;
+      pointer.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
+    });
+    await animate(signal,reduced()?0:260,()=>{});
+    pointer.classList.add('press');
+    await animate(signal,reduced()?0:140,()=>{});
+    const fromValue=current, toValue=min+Math.round((target-min)/step)*step;
+    const fromPoint=rangeThumbPoint(range,fromValue), toPoint=rangeThumbPoint(range,toValue);
+    const start={x:fromPoint.x-3,y:fromPoint.y-2};
+    const end={x:toPoint.x-3,y:toPoint.y-2};
+    const steps=Math.max(1,Math.round(Math.abs(toValue-fromValue)/step));
+    const direction=Math.sign(toValue-fromValue);
+    let lastInput=fromValue;
+    const originalStep=range.step;
+    const restoreStep=()=>{range.step=originalStep;};
+    range.step='any';
+    signal.addEventListener('abort',restoreStep,{once:true});
+    try {
+      await animate(signal,reduced()?0:Math.min(1250,Math.max(460,steps*180)),t=>{
+        pos.x=start.x+(end.x-start.x)*t;pos.y=start.y+(end.y-start.y)*t;
+        pointer.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
+        const raw=fromValue+(toValue-fromValue)*t;
+        range.value=String(raw);
+        while(direction<0?raw<=lastInput-step:direction>0?raw>=lastInput+step:false){
+          lastInput+=direction*step;
+          setRangeValue(range,lastInput);
+        }
+      });
+    } finally {
+      restoreStep();
+      signal.removeEventListener('abort',restoreStep);
+    }
+    if(lastInput!==toValue)setRangeValue(range,toValue);
+    range.dispatchEvent(new Event('change',{bubbles:true}));
+    current=toValue;
+    pointer.classList.remove('press');
+    await animate(signal,reduced()?0:260,()=>{});
   }
   const click=(selector,signal)=>aim(selector,signal,el=>el.click());
   async function until(signal, condition, limit) {
@@ -159,6 +232,26 @@ export function installPresentation(app) {
     closingNote.setAttribute('aria-label','Завершение маршрута');
     closingNote.innerHTML='<span>Казань · финальная точка</span><strong>Берег Казанки</strong><p>Здесь вода остаётся частью повседневной жизни города.</p>';
     $('#plan-map-stage').append(closingNote);
+  }
+  function showSiteQr() {
+    siteQr?.remove();
+    siteQr=document.createElement('aside');
+    siteQr.className='demo-site-qr';
+    siteQr.setAttribute('aria-label','Открыть сайт Татарстан — новые горизонты');
+    const heading=document.createElement('strong');
+    heading.textContent='Открыть сайт';
+    const link=document.createElement('a');
+    link.href='https://erin1ss.github.io/tatarstan-new-horizons/?design=modern';
+    link.target='_blank';
+    link.rel='noopener';
+    const image=document.createElement('img');
+    image.src='assets/presentation-site-qr.svg';
+    image.width=320;
+    image.height=320;
+    image.alt='QR-код: открыть сайт «Татарстан — новые горизонты»';
+    link.append(image);
+    siteQr.append(heading,link);
+    document.body.append(siteQr);
   }
   async function aimAtPoint(to,signal,action=()=>{}) {
     const from={...pos};
@@ -217,12 +310,13 @@ export function installPresentation(app) {
         field.checked=field.name==='mustVisit' && initial.includes(field.value);
       }
       $('.planner-options').open=true;
+      setRangeValue($('#trip-days'),2);
       const selection=form.querySelector('[name=mustVisit]').closest('fieldset');
       await frameElement(selection,signal);
       await animate(signal,reduced()?0:650,()=>{});
       for(const id of ['kremlin','sviyazhsk']) await click('[name=mustVisit][value="'+id+'"]',signal);
       await aim('[name=mustVisit][value=embankment]',signal);
-      await aim('#trip-days',signal,el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));});
+      await dragRange('#trip-days',1,signal);
       await click('[name=area][value=city]',signal);
       await click('[name=transport][value=car]',signal);
       await aim('#origin-query',signal,el=>{
@@ -267,10 +361,13 @@ export function installPresentation(app) {
       const selected=map?.loaded&&!map.failed?map.activeStops?.find(item=>item.id==='embankment'):null;
       await aimAtMapStop(map,selected,signal);
       showClosingNote();
+    } else if(i===6) {
+      mapStage(true);
+      showSiteQr();
     }
   }
   function updateHud() {
-    hud.querySelector('output').textContent=String(index+1).padStart(2,'0')+' / 06';
+    hud.querySelector('output').textContent=String(index+1).padStart(2,'0')+' / 07';
     hud.querySelector('output').setAttribute('aria-label',names[index]);
     hud.dataset.busy=String(busy);
     hud.querySelector('[data-do=prev]').disabled=busy||index===0;
@@ -278,8 +375,8 @@ export function installPresentation(app) {
   }
   async function go(to, restart=false) {
     if(!session || (busy&&!restart) || to<0) return;
-    if(to>=6){exit();return;}
-    const preservePlanMap=to===5 && $('#plan-map-stage').classList.contains('demo-map-stage');
+    if(to>=7){exit();return;}
+    const preservePlanMap=to>=5 && $('#plan-map-stage').classList.contains('demo-map-stage');
     cleanScene({preservePlanMap});
     if(restart){restore(checkpoints[0]);checkpoints.length=1;}
     scene=new AbortController();const {signal}=scene;
@@ -337,16 +434,17 @@ export function installPresentation(app) {
     window.addEventListener('keydown',e=>{
       if(e.altKey||e.ctrlKey||e.metaKey)return;
       if(e.key==='Tab'){
-        const buttons=[...hud.querySelectorAll('button:enabled')];
-        const at=buttons.indexOf(document.activeElement);
-        e.preventDefault();buttons[(at+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus();return;
+        const controls=[...hud.querySelectorAll('button:enabled'),...(siteQr?[siteQr.querySelector('a')]:[])].filter(Boolean);
+        const at=controls.indexOf(document.activeElement);
+        e.preventDefault();controls[(at+(e.shiftKey?-1:1)+controls.length)%controls.length].focus();return;
       }
       if(e.key===' ' && e.target.closest('.demo-hud button'))return;
+      if(e.key===' ' && siteQr?.contains(e.target))return;
       const cmd=({' ':'next',ArrowRight:'next',PageDown:'next',ArrowLeft:'prev',PageUp:'prev',Escape:'exit'})[e.key];
       if(cmd){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)command(cmd);}
     },{capture:true,signal});
     window.addEventListener('pagehide',exit,{once:true,signal});
-    for (const asset of ['presentation-gymnasium.webp','presentation-gymnasium-route.svg']) { const img=new Image(); img.src=new URL(asset,import.meta.url); }
+    for (const asset of ['presentation-gymnasium.webp','presentation-gymnasium-route.svg','presentation-site-qr.svg']) { const img=new Image(); img.src=new URL(asset,import.meta.url); }
     checkpoints=[capture()];busy=false;hud.focus({preventScroll:true});go(0);
   }
   trigger.addEventListener('click',start);
