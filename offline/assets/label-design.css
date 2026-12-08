@@ -1,0 +1,185 @@
+/* Restrained field-label system. The small tulip mark is an original motif
+   inspired by the floral vocabulary documented in Tatar embroidery. */
+:root {
+  --label-paper: #f7f3e7;
+  --label-ink: #20382f;
+  --label-rule: #9f895c;
+  --label-flower: url("tatar-flower-mark.svg");
+}
+
+.place-detail__tag,
+.branch-note figcaption > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 12px;
+  color: var(--red, #8b4937);
+  font: 500 12px/1.35 var(--serif, Georgia, serif);
+  letter-spacing: .01em;
+  text-transform: none;
+}
+
+.place-detail__tag::before,
+.branch-note figcaption > span::before,
+.place-culture strong::before,
+.costume-map-card header p::before,
+.demo-culture-note strong::before,
+.demo-closing-note span::before {
+  content: "";
+  display: inline-block;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 18px;
+  background: var(--label-flower) center / contain no-repeat;
+}
+
+#route .place-detail__tag {
+  margin: 0 0 15px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(226, 205, 151, .62);
+  color: #f0d99c;
+  font-size: 13px;
+}
+
+.place-culture {
+  border-inline-start: 1px solid var(--label-rule);
+  border-radius: 0;
+  background: rgba(124, 101, 57, .055);
+}
+
+.place-culture strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 14px/1.35 var(--serif, Georgia, serif);
+  letter-spacing: 0;
+}
+
+#route .place-culture {
+  padding-inline: 13px;
+  border: 0;
+  border-inline-start: 1px solid #cda969;
+  border-radius: 0;
+  background: transparent;
+}
+
+.branch-note figcaption > span {
+  margin-bottom: 8px;
+}
+
+.costume-map-exhibit .costume-map-pin {
+  min-height: 44px;
+  gap: 9px;
+  padding-inline: 10px 12px;
+  border: 1px solid #9c895f;
+  border-inline-start: 2px solid #a3543d;
+  border-radius: 0;
+  background: var(--label-paper);
+  color: var(--label-ink);
+  font: 500 13px/1.25 var(--serif, Georgia, serif);
+}
+
+.costume-map-pin::before {
+  content: "";
+  display: block;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 18px;
+  background: var(--label-flower) center / contain no-repeat;
+}
+
+.costume-map-pin:not([hidden]):hover {
+  background: #eee8d7;
+}
+
+.costume-map-card {
+  border: 1px solid var(--label-rule);
+  border-top: 2px solid #927147;
+  border-radius: 0;
+  background: var(--label-paper);
+  color: var(--label-ink);
+  box-shadow: none;
+}
+
+.costume-map-card header p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #665c48;
+  font: 500 12px/1.3 var(--serif, Georgia, serif);
+  letter-spacing: 0;
+}
+
+.costume-map-card .costume-map-close {
+  border-radius: 0;
+}
+
+.demo-road figcaption {
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 8px 11px 9px;
+  border-top: 1px solid #cda969;
+  background: rgba(24, 49, 39, .96);
+  color: #f6f1e5;
+  font: 500 13px/1.4 var(--serif, Georgia, serif);
+}
+
+.demo-road small {
+  color: #e0dfd0;
+  font: 400 10px/1.35 var(--sans, system-ui, sans-serif);
+}
+
+.demo-culture-note,
+.demo-closing-note {
+  box-sizing: border-box;
+  padding: 13px 15px 14px;
+  border: 1px solid var(--label-rule);
+  border-top: 2px solid #8e5846;
+  border-radius: 0;
+  background: rgba(247, 243, 231, .98);
+  color: var(--label-ink);
+  box-shadow: none;
+}
+
+.demo-culture-note strong,
+.demo-closing-note span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 7px;
+  color: #794536;
+  font: 500 13px/1.38 var(--serif, Georgia, serif);
+  letter-spacing: .01em;
+  text-transform: none;
+}
+
+.demo-culture-note p,
+.demo-closing-note p {
+  margin-top: 0;
+  color: #33483d;
+  font: 400 14px/1.45 var(--sans, system-ui, sans-serif);
+}
+
+.demo-closing-note strong {
+  font-size: clamp(24px, 2.7vw, 32px);
+}
+
+@media (max-width: 640px) {
+  .demo-culture-note,
+  .demo-closing-note {
+    padding: 11px 12px 12px;
+  }
+
+  .demo-culture-note p,
+  .demo-closing-note p {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-culture-note,
+  .demo-closing-note {
+    animation: none;
+  }
+}

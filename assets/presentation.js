@@ -157,7 +157,7 @@ export function installPresentation(app) {
     closingNote=document.createElement('aside');
     closingNote.className='demo-closing-note';
     closingNote.setAttribute('aria-label','Завершение маршрута');
-    closingNote.innerHTML='<span>ФИНАЛ · КАЗАНЬ</span><strong>Берег Казанки</strong><p>Здесь вода остаётся частью повседневной жизни города.</p>';
+    closingNote.innerHTML='<span>Казань · финальная точка</span><strong>Берег Казанки</strong><p>Здесь вода остаётся частью повседневной жизни города.</p>';
     $('#plan-map-stage').append(closingNote);
   }
   async function aimAtPoint(to,signal,action=()=>{}) {
@@ -203,7 +203,7 @@ export function installPresentation(app) {
       await click('#day-tab-2',signal);
       await click('#stop-list [data-stop-id="monastery"]',signal);
       hideCursor(); primaryMapStage(true);
-      showCultureNote('СВИЯЖСК · ЮНЕСКО','Остров-град у слияния Волги, Свияги и Щуки.',$('#map-stage'));
+      showCultureNote('Успенский собор и монастырь · ЮНЕСКО','Объект наследия расположен в Свияжске у слияния трёх рек. Весь остров в список не входит.',$('#map-stage'));
     } else if(i===2) {
       await frameElement($('#route'),signal,true);
       await click('#day-tab-1',signal);
@@ -234,7 +234,7 @@ export function installPresentation(app) {
       hideCursor(); primaryMapStage(true);
       const primary=app.primaryMap?.();
       if(primary?.loaded)primary.map.resize();
-      showCultureNote('СЛЕДОМ · БЕРЕГ КАЗАНКИ','Точка прибытия выбрана. Дальше — путь от гимназии до воды.',$('#map-stage'));
+      showCultureNote('Казань · берег Казанки','Точка прибытия выбрана. Дальше — путь от гимназии до воды.',$('#map-stage'));
     } else if(i===4) {
       await click('.planner-submit',signal); hideCursor();
       await frameElement($('#plan-map-stage'),signal);
