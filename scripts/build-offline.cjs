@@ -7,7 +7,9 @@ const root = path.resolve(__dirname, '..');
 const output = path.resolve(root, 'offline');
 if (!output.startsWith(`${root}${path.sep}`)) throw new Error('Offline output must stay inside this project');
 fs.mkdirSync(output, { recursive: true });
-fs.copyFileSync(path.join(root, 'index.html'), path.join(output, 'index.html'));
+for (const page of ['index.html', 'route-notes.html']) {
+  fs.copyFileSync(path.join(root, page), path.join(output, page));
+}
 const copyDirectory = (source, destination, excluded = new Set()) => {
   fs.mkdirSync(destination, { recursive: true });
   for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
